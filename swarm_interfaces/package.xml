@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <!-- package attributes-->
+  <name>swarm_interfaces</name>
+  <version>0.1.0</version>
+  <description>Shared message definitions for the swarm-vs-slam project</description>
+  <!-- group placeholder for now to keep personal details out-->
+  <maintainer email="group3@example.com">Group 3</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- tools needed to build-->
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+
+  <!-- needs 'std_msgs' to both build and run-->
+  <depend>std_msgs</depend>
+
+  <!-- needed to use the generated msgs at run time-->
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <!--registers this as a message package-->
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <!-- CMake-built package-->
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
