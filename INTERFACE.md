@@ -55,4 +55,5 @@ Setup 4: each robot deposits and reads with its own SLAM pose, converted into `n
 
 - Ningyu: target sensor type and topic, nest position per world, how drift settings are passed per setup.
 - Muhammad: who publishes the per-robot odometry TF built from `odom_drift` for slam_toolbox, and the frame names (see note at the top).
+- Muhammad and Ningyu: speed limits shared by every setup. The ant controller uses 0.2 m/s forward and 1.0 rad/s turning for now; Nav2's limits in setups 1, 3 and 4 must match whatever we agree.
 - Mingyuan: ground truth for metrics is logged by a separate logger node only, never read by robots.
