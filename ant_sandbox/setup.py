@@ -17,8 +17,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Group 3',
-    maintainer_email='group3@example.com',
+    maintainer='Adam',
+    maintainer_email='axa2463@student.bham.ac.uk',
     description='Temporary test world, robot, drift node and stub pheromone grid',
     license='Apache-2.0',
     entry_points={

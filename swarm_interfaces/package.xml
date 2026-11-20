@@ -6,7 +6,7 @@
   <version>0.1.0</version>
   <description>Shared message definitions for the swarm-vs-slam project</description>
   <!-- group placeholder for now to keep personal details out-->
-  <maintainer email="group3@example.com">Group 3</maintainer>
+  <maintainer email="axa2463@student.bham.ac.uk">Adam</maintainer>
   <license>Apache-2.0</license>
 
   <!-- tools needed to build-->
