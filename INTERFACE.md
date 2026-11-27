@@ -5,6 +5,12 @@ Anything not listed here is internal to one package and can change freely.
 
 > **For Muhammad (SLAM):** every SLAM robot (setups 1, 3 and 4) must get its odometry from `/robot_N/odom_drift`, not from the clean `/robot_N/odom`. This is a decision, not a proposal: it is how odometry drift reaches every setup equally (professor's point 2). slam_toolbox takes odometry from TF, so we still need to agree who publishes a per-robot odometry TF built from `odom_drift`, and under which frame names.
 
+> **For Zayan (pheromone grid):** the final map is confirmed (see "Map" below). The grid must cover all of it: 80 x 80 cells of 0.25 m, origin (-10, -10) in `nest`, so x and y run from -10 to 10 m. Keep size and origin as parameters, not constants: the ant controller reads resolution, width, height and origin from every `OccupancyGrid` it receives and assumes no fixed size. A drifting robot can believe it is outside the map; the sandbox stub drops such deposits with a warning instead of clamping them to the edge, so scent never piles up along the border.
+
+## Map
+
+Confirmed by Mingyuan: the ground plane is 20 m x 20 m, centred at the world origin. Bounds: x and y from -10 to 10 m.
+
 ## Frames
 
 | Frame | Meaning |
@@ -53,7 +59,7 @@ What the grid needs from a robot, and nothing more: for each deposit, a position
 
 Reading: a robot looks up cells around the same pose it deposits with, so drift also moves where scent is read.
 
-Default grid parameters: 0.25 m cells, 12 m x 12 m, evaporation as a fraction lost per second (default 0.02), a cell reads 100 when it holds `saturation` units (default 10).
+Default grid parameters: 0.25 m cells, 20 m x 20 m (80 x 80 cells), origin (-10, -10) in `nest`, so the grid covers the whole map. Evaporation as a fraction lost per second (default 0.02), a cell reads 100 when it holds `saturation` units (default 10).
 
 ## What each setup uses
 
@@ -69,6 +75,7 @@ Setup 4: each robot deposits and reads with its own SLAM pose, converted into `n
 ## Open questions
 
 - Ningyu: target sensor type and topic, nest position per world, how drift settings are passed per setup.
+- Ningyu and Zayan: the grid lives in `nest`, so origin (-10, -10) only matches the map bounds while the nest is at the world origin with the same axes. If a world puts the nest elsewhere, the grid origin must move to (-10 - nest_x, -10 - nest_y), or the nest stays at the world origin in every world.
 - Muhammad: who publishes the per-robot odometry TF built from `odom_drift` for slam_toolbox, and the frame names (see note at the top).
 - Muhammad and Ningyu: speed limits shared by every setup. The ant controller uses 0.2 m/s forward and 1.0 rad/s turning for now; Nav2's limits in setups 1, 3 and 4 must match whatever we agree.
 - Mingyuan: ground truth for metrics comes from `/ground_truth/robot_N` and is logged by a separate logger node only, never read by robots.
