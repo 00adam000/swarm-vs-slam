@@ -11,9 +11,11 @@ from launch.substitutions import LaunchConfiguration
 #starts one ant controller per robot by reusing ant.launch.py, robot_k gets seed + k - 1 so every robot wanders differently
 def start_ants(context):
     count = int(LaunchConfiguration('num_robots').perform(context))
+    #same 1 to 5 limit as the simulation launch
     if not 1 <= count <= 5:
         raise RuntimeError(f'num_robots must be 1 to 5, got {count}')
     seed = int(LaunchConfiguration('seed').perform(context))
+    #full path to the one robot launch file inside the installed package
     single = os.path.join(get_package_share_directory('ant_controller'), 'launch', 'ant.launch.py')
     return [
         IncludeLaunchDescription(
@@ -28,11 +30,14 @@ def start_ants(context):
     ]
 
 
+#launch options and their defaults
 def generate_launch_description():
     return LaunchDescription([
         #must match the number of robots the simulation spawned (robot_1 to robot_N)
         DeclareLaunchArgument('num_robots', default_value='3'),
         DeclareLaunchArgument('use_sim_time', default_value='true'),
+        #robot_1 gets this seed, the others count up from it
         DeclareLaunchArgument('seed', default_value='0'),
+        #runs at launch time since it needs the real number of robots
         OpaqueFunction(function=start_ants),
     ])

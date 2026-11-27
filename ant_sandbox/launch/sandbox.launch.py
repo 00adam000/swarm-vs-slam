@@ -119,6 +119,7 @@ def spawn_robot(context, name, index, x, y, yaw, seed):
 #works out every robots name and start pose, then spawns each one
 def spawn_robots(context):
     count = int(arg(context, 'num_robots'))
+    #the interface only defines robot_1 to robot_5
     if not 1 <= count <= 5:
         raise RuntimeError(f'num_robots must be 1 to 5, got {count}')
     x = float(arg(context, 'x'))
@@ -133,6 +134,7 @@ def spawn_robots(context):
     for k in range(count):
         #robots spread evenly on a circle around the nest centre (x, y), each facing straight outwards so they head off in different directions
         angle = yaw + 2.0 * math.pi * k / count
+        #seed + k gives every robot its own drift, so they dont all drift the same way
         actions += spawn_robot(context, f'robot_{k + 1}', k + 1,
                                x + radius * math.cos(angle), y + radius * math.sin(angle),
                                math.atan2(math.sin(angle), math.cos(angle)), seed + k)
@@ -177,6 +179,7 @@ def generate_launch_description():
         DeclareLaunchArgument('detect_range', default_value='1.5'),
         #how many robots (1 to 5), with more than one x and y are the centre of a 0.5m circle they start on and robot_name is ignored
         DeclareLaunchArgument('num_robots', default_value='3'),
+        #distance in metres from the nest centre to each robots start point, 0.5 m keeps 5 robots about 0.6 m apart so their 0.33 m wide bodies never touch
         DeclareLaunchArgument('start_radius', default_value='0.5'),
         #these functions are ran at launch time not when file is first read since they need real values
         OpaqueFunction(function=start_gazebo),
