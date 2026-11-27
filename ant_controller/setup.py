@@ -1,3 +1,6 @@
+#glob finds files by pattern, used below to pick up every launch file
+from glob import glob
+
 #tools for describing a python package
 from setuptools import find_packages, setup
 
@@ -13,6 +16,8 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        #copies the launch files so 'ros2 launch ant_controller ant.launch.py' can find them
+        ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
