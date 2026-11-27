@@ -221,6 +221,14 @@
       </axis>
     </joint>
 
+    <!-- publishes the simulators true pose of this robot on /model/ROBOT_NAME/pose, it is bridged to /ground_truth/ROBOT_NAME for the target sensor stub and for logging, robots never read it-->
+    <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+      <publish_link_pose>false</publish_link_pose>
+      <publish_model_pose>true</publish_model_pose>
+      <use_pose_vector_msg>false</use_pose_vector_msg>
+      <update_frequency>20</update_frequency>
+    </plugin>
+
     <!-- differential-drive plug in which turns speed commands into wheel speeds-->
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
       <left_joint>left_wheel_joint</left_joint>

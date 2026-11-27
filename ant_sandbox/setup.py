@@ -25,6 +25,7 @@ setup(
         'console_scripts': [
             'pheromone_stub = ant_sandbox.pheromone_stub:main',
             'odom_drift = ant_sandbox.odom_drift:main',
+            'target_stub = ant_sandbox.target_stub:main',
         ],
     },
 )

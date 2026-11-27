@@ -90,7 +90,43 @@ def spawn_robot(context):
         }],
         output='screen',
     )
-    return [spawn, bridge, drift]
+    #bridges the simulators true pose to /ground_truth/robot_N, only the target sensor stub and logging read it
+    ground_truth = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name=f'{name}_ground_truth_bridge',
+        arguments=[f'/model/{name}/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose'],
+        remappings=[(f'/model/{name}/pose', f'/ground_truth/{name}')],
+        parameters=[{'use_sim_time': True}],
+        output='screen',
+    )
+    #stand-in target sensor for this robot, publishes /robot_N/target_detected
+    target_sensor = Node(
+        package='ant_sandbox',
+        executable='target_stub',
+        namespace=name,
+        parameters=[{
+            'use_sim_time': True,
+            'target_x': float(arg(context, 'target_x')),
+            'target_y': float(arg(context, 'target_y')),
+            'detect_range': float(arg(context, 'detect_range')),
+        }],
+        output='screen',
+    )
+    return [spawn, bridge, drift, ground_truth, target_sensor]
+
+#places the target in the world at target_x, target_y
+def spawn_target(context):
+    share = get_package_share_directory('ant_sandbox')
+    with open(os.path.join(share, 'models', 'target.sdf')) as f:
+        sdf = f.read()
+    return [Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=['-string', sdf, '-name', 'target',
+                   '-x', arg(context, 'target_x'), '-y', arg(context, 'target_y'), '-z', '0.0'],
+        output='screen',
+    )]
 
 #the stub pheromone grid node which has no namespace since theres only one
 def generate_launch_description():
@@ -112,9 +148,14 @@ def generate_launch_description():
         DeclareLaunchArgument('noise_w', default_value='0.05'),
         DeclareLaunchArgument('heading_drift_per_m', default_value='0.0'),
         DeclareLaunchArgument('seed', default_value='0'),
+        #target position in metres, behind the wall west of the nest by default so the robot has to go around to see it
+        DeclareLaunchArgument('target_x', default_value='-3.5'),
+        DeclareLaunchArgument('target_y', default_value='3.5'),
+        DeclareLaunchArgument('detect_range', default_value='1.5'),
         #these functions are ran at launch time not when file is first read since they need real values
         OpaqueFunction(function=start_gazebo),
         OpaqueFunction(function=spawn_robot),
+        OpaqueFunction(function=spawn_target),
         #start phermone stub
         pheromone,
     ])
