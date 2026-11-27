@@ -15,6 +15,8 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import LaserScan
+#true/false flag from the robots target sensor
+from std_msgs.msg import Bool
 #shared message for laying scent on the pheromone grid
 from swarm_interfaces.msg import PheromoneDeposit
 
@@ -56,6 +58,22 @@ class AntNode(Node):
         self.declare_parameter('scent_probe_angle', 0.79)
         #how hard to turn in rad/s for a full (100) scent difference between left and right
         self.declare_parameter('scent_gain', 4.0)
+        #return to nest: the nest centre in the nest frame, and the robot counts as home within 0.4m of it
+        self.declare_parameter('nest_x', 0.0)
+        self.declare_parameter('nest_y', 0.0)
+        self.declare_parameter('home_radius', 0.4)
+        #turn rate per radian of heading error towards home, and the error (1.0 rad, about 57 degrees) above which it turns on the spot
+        self.declare_parameter('home_gain', 1.5)
+        self.declare_parameter('home_turn_only', 1.0)
+        #wall following: keep the wall 0.45m to the side, and how hard to correct when it is nearer or further
+        self.declare_parameter('follow_dist', 0.45)
+        self.declare_parameter('follow_gain', 1.5)
+        #stop following once the robot is 0.2m closer to home than where it met the wall and the way home is clear for 1.0m, give up on one side after 60s and try the other
+        self.declare_parameter('leave_margin', 0.2)
+        self.declare_parameter('leave_clear_dist', 1.0)
+        self.declare_parameter('follow_timeout', 60.0)
+        #the way home only counts as clear if nothing is within 0.3m either side of the straight line home, the robot is 0.33m wide so this leaves about 13cm each side
+        self.declare_parameter('corridor_half_width', 0.3)
 
         #both settings are configured from a launch file without touching the code
         self.scan_timeout = self.get_parameter('scan_timeout').value
@@ -80,6 +98,17 @@ class AntNode(Node):
         self.scent_probe_dist = self.get_parameter('scent_probe_dist').value
         self.scent_probe_angle = self.get_parameter('scent_probe_angle').value
         self.scent_gain = self.get_parameter('scent_gain').value
+        self.nest_x = self.get_parameter('nest_x').value
+        self.nest_y = self.get_parameter('nest_y').value
+        self.home_radius = self.get_parameter('home_radius').value
+        self.home_gain = self.get_parameter('home_gain').value
+        self.home_turn_only = self.get_parameter('home_turn_only').value
+        self.follow_dist = self.get_parameter('follow_dist').value
+        self.follow_gain = self.get_parameter('follow_gain').value
+        self.leave_margin = self.get_parameter('leave_margin').value
+        self.leave_clear_dist = self.get_parameter('leave_clear_dist').value
+        self.follow_timeout = self.get_parameter('follow_timeout').value
+        self.corridor_half_width = self.get_parameter('corridor_half_width').value
         #robot id for deposits comes from the namespace, so robot_3 signs its deposits as robot_3
         self.robot_id = self.get_namespace().strip('/') or 'robot'
 
@@ -96,6 +125,13 @@ class AntNode(Node):
         #no grid received yet, and where the last deposit was dropped
         self.explored = None
         self.last_deposit = None
+        #the robot is either exploring, returning with the target found, or home
+        self.state = 'explore'
+        self.last_target_deposit = None
+        #follow_side is +1 with the wall on the left, -1 with it on the right and 0 when heading straight home, hit_dist is how far from home the wall was met
+        self.follow_side = 0.0
+        self.hit_dist = 0.0
+        self.follow_start = 0.0
 
         #no leading "/" on the topic names making them relative to the namespace (robot_1, robot_2, etc.)
         self.cmd_pub = self.create_publisher(Twist, 'cmd_vel', 10)
@@ -107,6 +143,8 @@ class AntNode(Node):
         self.deposit_pub = self.create_publisher(PheromoneDeposit, '/pheromone/deposit', 10)
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid, '/pheromone/explored', self.on_explored, latched)
+        #the robots own target sensor, this is how it knows it has found the target, never from ground truth
+        self.create_subscription(Bool, 'target_detected', self.on_target, 10)
         #a timer which calls 'on_timer' 10 times per second
         self.create_timer(1.0 / rate, self.on_timer)
 
@@ -119,6 +157,34 @@ class AntNode(Node):
     def on_odom(self, msg):
         self.pose = msg.pose.pose
         self.maybe_deposit()
+        if self.state == 'return':
+            self.maybe_deposit_target()
+
+    #the first time the sensor sees the target, switch from exploring to returning to the nest
+    def on_target(self, msg):
+        if msg.data and self.state == 'explore' and self.pose is not None:
+            self.state = 'return'
+            self.last_target_deposit = None
+            self.get_logger().info(
+                f'target found at ({self.pose.position.x:.2f}, {self.pose.position.y:.2f}) by odom_drift, returning to nest')
+
+    #lays target scent every deposit_spacing on the way home, so the trail runs from the target back to the nest
+    def maybe_deposit_target(self):
+        x = self.pose.position.x
+        y = self.pose.position.y
+        if self.last_target_deposit is not None:
+            if math.hypot(x - self.last_target_deposit[0], y - self.last_target_deposit[1]) < self.deposit_spacing:
+                return
+        self.last_target_deposit = (x, y)
+        msg = PheromoneDeposit()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = 'nest'
+        msg.robot_id = self.robot_id
+        msg.trail_type = PheromoneDeposit.TARGET
+        msg.x = x
+        msg.y = y
+        msg.amount = float(self.deposit_amount)
+        self.deposit_pub.publish(msg)
 
     #saves the latest explored scent grid
     def on_explored(self, msg):
@@ -203,7 +269,11 @@ class AntNode(Node):
             self.cmd_pub.publish(Twist())
             return
         #everythings fine
-        self.cmd_pub.publish(self.compute_cmd())
+        #explore until the target is found, then head home
+        if self.state == 'explore':
+            self.cmd_pub.publish(self.compute_cmd())
+        else:
+            self.cmd_pub.publish(self.return_cmd())
 
     #finds the closest lidar reading in the front slice, the left slice and the right slice, plus the closest of all three
     def sector_mins(self):
@@ -266,6 +336,88 @@ class AntNode(Node):
             turn += self.side_gain * (self.side_dist - right)
         #clamp so the turn rate never goes over the limit
         cmd.angular.z = max(-self.max_angular, min(self.max_angular, turn))
+        return cmd
+
+    #true when a robot-wide strip of floor along a direction (radians from the robots nose, + is left) is free of lidar hits for the given length
+    def path_clear(self, bearing, length):
+        scan = self.scan
+        for i, r in enumerate(scan.ranges):
+            if not math.isfinite(r) or r < scan.range_min:
+                continue
+            angle = scan.angle_min + i * scan.angle_increment - bearing
+            #split the hit into how far along the path it is and how far to the side of it
+            along = r * math.cos(angle)
+            side = r * math.sin(angle)
+            if 0.0 < along < length and abs(side) < self.corridor_half_width:
+                return False
+        return True
+
+    #return to nest: head along the home vector, and follow the wall around anything in the way
+    def return_cmd(self):
+        if self.state == 'home':
+            return Twist()
+        #the home vector comes from odom_drift, so with drift the robot goes to where it thinks the nest is
+        dx = self.nest_x - self.pose.position.x
+        dy = self.nest_y - self.pose.position.y
+        home_dist = math.hypot(dx, dy)
+        if home_dist < self.home_radius:
+            self.state = 'home'
+            self.get_logger().info('home: reached the nest by odom_drift, stopping')
+            return Twist()
+        #direction of home relative to the robots nose, wrapped into -pi..pi
+        bearing = math.atan2(dy, dx) - self.pose_yaw()
+        bearing = math.atan2(math.sin(bearing), math.cos(bearing))
+        front, left, right, nearest = self.sector_mins()
+        now = self.get_clock().now().nanoseconds * 1e-9
+
+        if self.follow_side == 0.0:
+            if front >= self.turn_dist and nearest >= self.min_clearance:
+                return self.go_home_cmd(bearing, front, left, right)
+            #met a wall: keep it on the side away from home so the robot turns towards home to go around it
+            self.follow_side = -1.0 if bearing > 0.0 else 1.0
+            self.hit_dist = home_dist
+            self.follow_start = now
+            self.get_logger().info(f'wall in the way, following it on the {"left" if self.follow_side > 0 else "right"}')
+
+        #stuck going round on one side for too long, try the other side from here
+        if now - self.follow_start > self.follow_timeout:
+            self.follow_side = -self.follow_side
+            self.hit_dist = home_dist
+            self.follow_start = now
+        #leave the wall once closer to home than where it was met and the way home is open, the closer-than check stops it circling an obstacle forever
+        if (home_dist < self.hit_dist - self.leave_margin and abs(bearing) < 1.57
+                and self.path_clear(bearing, min(home_dist, self.leave_clear_dist))):
+            self.follow_side = 0.0
+            return self.go_home_cmd(bearing, front, left, right)
+        return self.follow_wall_cmd(front, left, right, nearest)
+
+    #drive towards home: turn in proportion to the heading error, and only drive forward once roughly facing home
+    def go_home_cmd(self, bearing, front, left, right):
+        cmd = Twist()
+        turn = self.home_gain * bearing
+        if left < self.side_dist:
+            turn -= self.side_gain * (self.side_dist - left)
+        if right < self.side_dist:
+            turn += self.side_gain * (self.side_dist - right)
+        cmd.angular.z = max(-self.max_angular, min(self.max_angular, turn))
+        if abs(bearing) < self.home_turn_only:
+            #cos of the error gives full speed when facing home and slows down as the error grows, also slowed near a wall ahead like when exploring
+            speed_scale = (front - self.turn_dist) / (self.slow_dist - self.turn_dist)
+            cmd.linear.x = self.max_linear * math.cos(bearing) * max(0.3, min(1.0, speed_scale))
+        return cmd
+
+    #keep the wall follow_dist away on the follow side, turn away on the spot at an inside corner
+    def follow_wall_cmd(self, front, left, right, nearest):
+        cmd = Twist()
+        if front < self.clear_dist or nearest < self.min_clearance:
+            cmd.angular.z = -self.follow_side * self.max_angular
+            return cmd
+        side = left if self.follow_side > 0.0 else right
+        #too far from the wall turns towards it, too close turns away, capped at 0.5m so an outside corner gives a steady curve round it
+        error = max(-0.5, min(0.5, side - self.follow_dist))
+        turn = self.follow_side * self.follow_gain * error
+        cmd.angular.z = max(-self.max_angular, min(self.max_angular, turn))
+        cmd.linear.x = self.max_linear * 0.75
         return cmd
 
     #raises a flag when Cntrl C (kill request) arrives, flag is read by main loop which then shuts down function
