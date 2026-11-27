@@ -63,6 +63,21 @@
           </sphere>
         </geometry>
       </visual>
+      <!-- see-through shell the size of the robot at lidar height, the lidars scan above the 10cm tall body so without it robots only see each others small lidar cylinder and can drive into each other. Visual only, so no mass and no collision, and its flag hides it from this robots own lidar-->
+      <visual name="lidar_shell">
+        <pose>0 0 0.07 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.30 0.33 0.06</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.8 0.4 0.1 1</ambient>
+          <diffuse>0.8 0.4 0.1 1</diffuse>
+        </material>
+        <transparency>0.6</transparency>
+        <visibility_flags>SHELL_FLAG</visibility_flags>
+      </visual>
       <!-- small black cylinder to show where the lidar is-->
       <visual name="lidar_visual">
         <pose>0.08 0 0.06 0 0 0</pose>
@@ -110,6 +125,8 @@
             <max>LIDAR_RANGE</max>
             <resolution>0.01</resolution>
           </range>
+          <!-- sees everything except this robots own shell (every bit set apart from SHELL_FLAG)-->
+          <visibility_mask>LIDAR_MASK</visibility_mask>
           <!-- add 1cm of random noise to sensors for realism-->
           <noise>
             <type>gaussian</type>

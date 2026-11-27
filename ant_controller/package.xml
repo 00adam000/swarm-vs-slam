@@ -21,6 +21,8 @@
   <!-- needed to run the launch file -->
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <!-- finds ant.launch.py from inside ants.launch.py -->
+  <exec_depend>ament_index_python</exec_depend>
 
   <export>
     <!-- tells colcon that this is a python package -->

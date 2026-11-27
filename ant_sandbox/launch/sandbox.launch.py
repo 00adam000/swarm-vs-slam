@@ -1,4 +1,6 @@
 #import tools for finding package folders, launch options, and ROS nodes
+#math for placing the robots on a circle
+import math
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -39,17 +41,16 @@ def start_gazebo(context):
     return [gz_sim, clock_bridge]
 
 #spawns a robot and starts its helpers
-def spawn_robot(context):
+def spawn_robot(context, name, index, x, y, yaw, seed):
     share = get_package_share_directory('ant_sandbox')
-    name = arg(context, 'robot_name')
-    x = float(arg(context, 'x'))
-    y = float(arg(context, 'y'))
-    yaw = float(arg(context, 'yaw'))
     
     #uses find and replace to put real name and lidar range into template
     with open(os.path.join(share, 'models', 'ant_robot.sdf.template')) as f:
         sdf = f.read()
     sdf = sdf.replace('ROBOT_NAME', name).replace('LIDAR_RANGE', arg(context, 'lidar_range'))
+    #each robot gets its own visibility bit (robot_1 bit 1, robot_2 bit 2...), its shell carries that bit and its lidar ignores it, so robots see each others shells but never their own
+    flag = 1 << index
+    sdf = sdf.replace('LIDAR_MASK', str(0xFFFFFFFF ^ flag)).replace('SHELL_FLAG', str(flag))
 
     #creates robot from above text at the start pose using Gazebo
     spawn = Node(
@@ -86,7 +87,7 @@ def spawn_robot(context):
             'noise_v': float(arg(context, 'noise_v')),
             'noise_w': float(arg(context, 'noise_w')),
             'heading_drift_per_m': float(arg(context, 'heading_drift_per_m')),
-            'seed': int(arg(context, 'seed')),
+            'seed': seed,
         }],
         output='screen',
     )
@@ -114,6 +115,28 @@ def spawn_robot(context):
         output='screen',
     )
     return [spawn, bridge, drift, ground_truth, target_sensor]
+
+#works out every robots name and start pose, then spawns each one
+def spawn_robots(context):
+    count = int(arg(context, 'num_robots'))
+    if not 1 <= count <= 5:
+        raise RuntimeError(f'num_robots must be 1 to 5, got {count}')
+    x = float(arg(context, 'x'))
+    y = float(arg(context, 'y'))
+    yaw = float(arg(context, 'yaw'))
+    seed = int(arg(context, 'seed'))
+    #one robot keeps the exact pose and name given, so single robot tests work as before
+    if count == 1:
+        return spawn_robot(context, arg(context, 'robot_name'), 1, x, y, yaw, seed)
+    radius = float(arg(context, 'start_radius'))
+    actions = []
+    for k in range(count):
+        #robots spread evenly on a circle around the nest centre (x, y), each facing straight outwards so they head off in different directions
+        angle = yaw + 2.0 * math.pi * k / count
+        actions += spawn_robot(context, f'robot_{k + 1}', k + 1,
+                               x + radius * math.cos(angle), y + radius * math.sin(angle),
+                               math.atan2(math.sin(angle), math.cos(angle)), seed + k)
+    return actions
 
 #places the target in the world at target_x, target_y
 def spawn_target(context):
@@ -152,9 +175,12 @@ def generate_launch_description():
         DeclareLaunchArgument('target_x', default_value='-3.5'),
         DeclareLaunchArgument('target_y', default_value='3.5'),
         DeclareLaunchArgument('detect_range', default_value='1.5'),
+        #how many robots (1 to 5), with more than one x and y are the centre of a 0.5m circle they start on and robot_name is ignored
+        DeclareLaunchArgument('num_robots', default_value='3'),
+        DeclareLaunchArgument('start_radius', default_value='0.5'),
         #these functions are ran at launch time not when file is first read since they need real values
         OpaqueFunction(function=start_gazebo),
-        OpaqueFunction(function=spawn_robot),
+        OpaqueFunction(function=spawn_robots),
         OpaqueFunction(function=spawn_target),
         #start phermone stub
         pheromone,
