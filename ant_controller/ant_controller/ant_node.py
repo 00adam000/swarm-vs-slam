@@ -9,10 +9,14 @@ import time
 #ROS for python, plus three imported msg types: Twist (speed command out), Odometry (drifted pose in), LaserScan (lidar in)
 import rclpy
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.node import Node
+#the grid publishes with transient-local so a robot that starts late still gets the latest grid straight away
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import LaserScan
+#shared message for laying scent on the pheromone grid
+from swarm_interfaces.msg import PheromoneDeposit
 
 #node class describing all of the robots behaviour
 class AntNode(Node):
@@ -44,6 +48,14 @@ class AntNode(Node):
         self.declare_parameter('wander_max_time', 5.0)
         #random seed so a run can be repeated, each robot gets its own
         self.declare_parameter('seed', 0)
+        #explored scent: drop one deposit every 0.25m travelled (one grid cell), 1.0 units each
+        self.declare_parameter('deposit_spacing', 0.25)
+        self.declare_parameter('deposit_amount', 1.0)
+        #smell the grid at two points 0.75m away, 45 degrees (0.79 rad) to the left and right, and turn away from the stronger side
+        self.declare_parameter('scent_probe_dist', 0.75)
+        self.declare_parameter('scent_probe_angle', 0.79)
+        #how hard to turn in rad/s for a full (100) scent difference between left and right
+        self.declare_parameter('scent_gain', 4.0)
 
         #both settings are configured from a launch file without touching the code
         self.scan_timeout = self.get_parameter('scan_timeout').value
@@ -63,6 +75,13 @@ class AntNode(Node):
         self.wander_min_time = self.get_parameter('wander_min_time').value
         self.wander_max_time = self.get_parameter('wander_max_time').value
         self.rng = random.Random(self.get_parameter('seed').value)
+        self.deposit_spacing = self.get_parameter('deposit_spacing').value
+        self.deposit_amount = self.get_parameter('deposit_amount').value
+        self.scent_probe_dist = self.get_parameter('scent_probe_dist').value
+        self.scent_probe_angle = self.get_parameter('scent_probe_angle').value
+        self.scent_gain = self.get_parameter('scent_gain').value
+        #robot id for deposits comes from the namespace, so robot_3 signs its deposits as robot_3
+        self.robot_id = self.get_namespace().strip('/') or 'robot'
 
         #starting state
         self.scan = None
@@ -74,6 +93,9 @@ class AntNode(Node):
         self.turn_dir = 0.0
         self.wander_w = 0.0
         self.wander_until = None
+        #no grid received yet, and where the last deposit was dropped
+        self.explored = None
+        self.last_deposit = None
 
         #no leading "/" on the topic names making them relative to the namespace (robot_1, robot_2, etc.)
         self.cmd_pub = self.create_publisher(Twist, 'cmd_vel', 10)
@@ -81,6 +103,10 @@ class AntNode(Node):
         self.create_subscription(LaserScan, 'scan', self.on_scan, 10)
         #listens to odom_drift which is the drifted pose in the nest frame, we dont consider the bare 'odom' as this would ignore drift.
         self.create_subscription(Odometry, 'odom_drift', self.on_odom, 10)
+        #one shared grid for every robot so these topics have a leading "/" and are not inside the namespace
+        self.deposit_pub = self.create_publisher(PheromoneDeposit, '/pheromone/deposit', 10)
+        latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(OccupancyGrid, '/pheromone/explored', self.on_explored, latched)
         #a timer which calls 'on_timer' 10 times per second
         self.create_timer(1.0 / rate, self.on_timer)
 
@@ -92,6 +118,69 @@ class AntNode(Node):
     #saves the latest drifted pose (position and heading angle)
     def on_odom(self, msg):
         self.pose = msg.pose.pose
+        self.maybe_deposit()
+
+    #saves the latest explored scent grid
+    def on_explored(self, msg):
+        self.explored = msg
+
+    #heading angle from the quaternion, the robot only turns flat on the floor so this is the yaw
+    def pose_yaw(self):
+        q = self.pose.orientation
+        return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+
+    #drops explored scent each time the robot has moved deposit_spacing since the last drop
+    def maybe_deposit(self):
+        x = self.pose.position.x
+        y = self.pose.position.y
+        if self.last_deposit is not None:
+            if math.hypot(x - self.last_deposit[0], y - self.last_deposit[1]) < self.deposit_spacing:
+                return
+        self.last_deposit = (x, y)
+        msg = PheromoneDeposit()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = 'nest'
+        msg.robot_id = self.robot_id
+        msg.trail_type = PheromoneDeposit.EXPLORED
+        #the drifted pose, never ground truth, so drift moves where the scent is laid
+        msg.x = x
+        msg.y = y
+        msg.amount = float(self.deposit_amount)
+        self.deposit_pub.publish(msg)
+
+    #reads the explored scent (0 to 100) at a point in the nest frame, averaged over the 3x3 cells around it
+    def scent_at(self, x, y):
+        grid = self.explored
+        res = grid.info.resolution
+        width = grid.info.width
+        height = grid.info.height
+        #metres to cell number, the same sum the grid uses when it stores a deposit
+        col = int(math.floor((x - grid.info.origin.position.x) / res))
+        row = int(math.floor((y - grid.info.origin.position.y) / res))
+        total = 0.0
+        count = 0
+        for r in range(row - 1, row + 2):
+            for c in range(col - 1, col + 2):
+                #cells outside the grid count as unexplored
+                if 0 <= r < height and 0 <= c < width:
+                    total += max(grid.data[r * width + c], 0)
+                count += 1
+        return total / count
+
+    #returns a turn rate that steers towards less explored scent, 0 until the first grid arrives
+    def scent_turn_rate(self):
+        if self.explored is None:
+            return 0.0
+        #probe points are placed from the drifted pose, so drift also moves where the scent is read
+        x = self.pose.position.x
+        y = self.pose.position.y
+        yaw = self.pose_yaw()
+        left = self.scent_at(x + self.scent_probe_dist * math.cos(yaw + self.scent_probe_angle),
+                             y + self.scent_probe_dist * math.sin(yaw + self.scent_probe_angle))
+        right = self.scent_at(x + self.scent_probe_dist * math.cos(yaw - self.scent_probe_angle),
+                              y + self.scent_probe_dist * math.sin(yaw - self.scent_probe_angle))
+        #more scent on the left gives a right (negative) turn, divided by 100 so a full difference turns at scent_gain
+        return -self.scent_gain * (left - right) / 100.0
 
     #calculates time since last scan and decides whether its still fresh
     def scan_is_fresh(self):
@@ -168,6 +257,8 @@ class AntNode(Node):
         cmd.linear.x = self.max_linear * max(0.3, min(1.0, speed_scale))
 
         turn = self.wander_turn_rate()
+        #add the pull away from explored floor, the side push and the clamp below still keep the robot off walls
+        turn += self.scent_turn_rate()
         #side push: the further a wall is inside side_dist the harder the robot steers away, a left wall gives a right (negative) turn and a right wall a left (positive) turn
         if left < self.side_dist:
             turn -= self.side_gain * (self.side_dist - left)
