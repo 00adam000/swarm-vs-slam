@@ -1,3 +1,6 @@
+#math for angles, random for the wandering turns
+import math
+import random
 #signal lets us catch Cntrl C requests ourself
 import signal
 #time allows for a short pause between final stop messages
@@ -20,10 +23,46 @@ class AntNode(Node):
         self.declare_parameter('control_rate', 10.0)    
         #max time after most recent lidar scan until robot stops, so after 0.5s the robot stops because it is blind.
         self.declare_parameter('scan_timeout', 0.5)
+        #team speed limits: 0.2 m/s forward and 1.0 rad/s turning
+        self.declare_parameter('max_linear', 0.2)
+        self.declare_parameter('max_angular', 1.0)
+        #lidar slices in radians: front is +-0.52 (30 degrees), the sides reach out to +-1.57 (90 degrees)
+        self.declare_parameter('front_angle', 0.52)
+        self.declare_parameter('side_angle', 1.57)
+        #distances in metres: stop and turn when a wall ahead is closer than turn_dist, keep turning until it is further than clear_dist, drive slower inside slow_dist
+        self.declare_parameter('turn_dist', 0.5)
+        self.declare_parameter('clear_dist', 0.65)
+        self.declare_parameter('slow_dist', 1.0)
+        #start steering away from a side wall closer than side_dist, side_gain sets how hard
+        self.declare_parameter('side_dist', 0.45)
+        self.declare_parameter('side_gain', 3.0)
+        #safety distance around the body, the wheel edge is 0.18m from the lidar so anything closer than 0.25m is nearly touching
+        self.declare_parameter('min_clearance', 0.25)
+        #wandering: a random turn of up to 0.4 rad/s that is kept for 2 to 5 seconds
+        self.declare_parameter('wander_turn', 0.4)
+        self.declare_parameter('wander_min_time', 2.0)
+        self.declare_parameter('wander_max_time', 5.0)
+        #random seed so a run can be repeated, each robot gets its own
+        self.declare_parameter('seed', 0)
 
         #both settings are configured from a launch file without touching the code
         self.scan_timeout = self.get_parameter('scan_timeout').value
         rate = self.get_parameter('control_rate').value
+        #min() caps the speeds at the team limits even if a launch file asks for more
+        self.max_linear = min(self.get_parameter('max_linear').value, 0.2)
+        self.max_angular = min(self.get_parameter('max_angular').value, 1.0)
+        self.front_angle = self.get_parameter('front_angle').value
+        self.side_angle = self.get_parameter('side_angle').value
+        self.turn_dist = self.get_parameter('turn_dist').value
+        self.clear_dist = self.get_parameter('clear_dist').value
+        self.slow_dist = self.get_parameter('slow_dist').value
+        self.side_dist = self.get_parameter('side_dist').value
+        self.min_clearance = self.get_parameter('min_clearance').value
+        self.side_gain = self.get_parameter('side_gain').value
+        self.wander_turn = self.get_parameter('wander_turn').value
+        self.wander_min_time = self.get_parameter('wander_min_time').value
+        self.wander_max_time = self.get_parameter('wander_max_time').value
+        self.rng = random.Random(self.get_parameter('seed').value)
 
         #starting state
         self.scan = None
@@ -31,6 +70,10 @@ class AntNode(Node):
         self.pose = None
         self.ready = False
         self.shutting_down = False
+        #turn_dir is +1 (left) or -1 (right) while turning on the spot and 0 when driving, wander_w is the current random turn and wander_until is when to pick a new one
+        self.turn_dir = 0.0
+        self.wander_w = 0.0
+        self.wander_until = None
 
         #no leading "/" on the topic names making them relative to the namespace (robot_1, robot_2, etc.)
         self.cmd_pub = self.create_publisher(Twist, 'cmd_vel', 10)
@@ -73,9 +116,66 @@ class AntNode(Node):
         #everythings fine
         self.cmd_pub.publish(self.compute_cmd())
 
-    #for now returns an empty list (standing still) To be replaced with wandering and wall avoidance
+    #finds the closest lidar reading in the front slice, the left slice and the right slice, plus the closest of all three
+    def sector_mins(self):
+        scan = self.scan
+        front = left = right = scan.range_max
+        for i, r in enumerate(scan.ranges):
+            #skip readings that are inf (nothing in range) or closer than the lidar can measure
+            if not math.isfinite(r) or r < scan.range_min:
+                continue
+            angle = scan.angle_min + i * scan.angle_increment
+            #wraps the angle into -pi..pi so positive is always left and negative is always right
+            angle = math.atan2(math.sin(angle), math.cos(angle))
+            if abs(angle) <= self.front_angle:
+                front = min(front, r)
+            elif abs(angle) <= self.side_angle:
+                if angle > 0.0:
+                    left = min(left, r)
+                else:
+                    right = min(right, r)
+        return front, left, right, min(front, left, right)
+
+    #picks a small random turn and keeps it for a few seconds so the robot wanders in smooth curves and doesnt twitch
+    def wander_turn_rate(self):
+        now = self.get_clock().now().nanoseconds * 1e-9
+        #pick a new turn when the old one has run out, the last check also re-picks if the simulation clock jumps backwards
+        if self.wander_until is None or now >= self.wander_until or now < self.wander_until - self.wander_max_time:
+            self.wander_w = self.rng.uniform(-self.wander_turn, self.wander_turn)
+            self.wander_until = now + self.rng.uniform(self.wander_min_time, self.wander_max_time)
+        return self.wander_w
+
+    #turns the three lidar distances into one speed command, it only uses the robots own lidar and never ground truth
     def compute_cmd(self):
-        return Twist()
+        front, left, right, nearest = self.sector_mins()
+        cmd = Twist()
+
+        #blocked means a wall ahead is closer than turn_dist, or anything in the front half of the robot is closer than min_clearance
+        blocked = front < self.turn_dist or nearest < self.min_clearance
+        #once turning, keep turning until the front is clear by the larger clear_dist, this stops the robot flipping between turn and drive at the edge
+        if self.turn_dir != 0.0 and front < self.clear_dist:
+            blocked = True
+        if blocked:
+            #choose the direction once (towards the side with more room) and keep it, then turn on the spot with no forward speed
+            if self.turn_dir == 0.0:
+                self.turn_dir = 1.0 if left >= right else -1.0
+            cmd.angular.z = self.turn_dir * self.max_angular
+            return cmd
+        self.turn_dir = 0.0
+
+        #forward speed shrinks as the wall ahead gets closer: full speed beyond slow_dist, never below 30% of the max
+        speed_scale = (front - self.turn_dist) / (self.slow_dist - self.turn_dist)
+        cmd.linear.x = self.max_linear * max(0.3, min(1.0, speed_scale))
+
+        turn = self.wander_turn_rate()
+        #side push: the further a wall is inside side_dist the harder the robot steers away, a left wall gives a right (negative) turn and a right wall a left (positive) turn
+        if left < self.side_dist:
+            turn -= self.side_gain * (self.side_dist - left)
+        if right < self.side_dist:
+            turn += self.side_gain * (self.side_dist - right)
+        #clamp so the turn rate never goes over the limit
+        cmd.angular.z = max(-self.max_angular, min(self.max_angular, turn))
+        return cmd
 
     #raises a flag when Cntrl C (kill request) arrives, flag is read by main loop which then shuts down function
     def request_shutdown(self, signum, frame):
