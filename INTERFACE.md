@@ -24,7 +24,22 @@ Every robot knows its start pose in `nest` (it starts at the nest). After that i
 | `/robot_N/scan` | `sensor_msgs/LaserScan` | Gazebo via bridge | 360 samples, 10 Hz. Range: cheap 3.5 m, expensive 12 m. |
 | `/robot_N/odom` | `nav_msgs/Odometry` | Gazebo via bridge | Clean wheel odometry. For logging only (and as the drift node's input). No robot, controller or SLAM stack reads it. |
 | `/robot_N/odom_drift` | `nav_msgs/Odometry` | drift node | Pose in `nest` frame with injected drift. The only odometry for every robot in every setup: the ant controller, trail deposits and reads, and slam_toolbox in setups 1, 3 and 4. |
-| `/robot_N/target_detected` | `std_msgs/Bool` | target sensor node | True when the robot's own sensor sees the target (limited range, line of sight). Sensor type TBD by Ningyu. |
+| `/robot_N/target_detected` | `std_msgs/Bool` | target sensor node | True when the robot's own sensor sees the target (limited range, line of sight). See "Target sensor" below. |
+
+## Target sensor
+
+What every target sensor (the sandbox stub now, Ningyu's real one later) must assume, so all setups detect the target the same way:
+
+- Field of view: 360° around the robot.
+- Range: `detect_range` metres, measured from the lidar to the target's surface (stub default 1.5 m). Same value in every setup.
+- Line of sight required: a wall between the robot and the target blocks detection. The stub checks this with the robot's own lidar ray towards the target.
+- The robot only receives the `Bool` on `/robot_N/target_detected`. It never receives the target's position or its own true pose, and "found" means the first `true` it receives.
+
+## Ground truth
+
+| Topic | Type | Publisher | Notes |
+|---|---|---|---|
+| `/ground_truth/robot_N` | `geometry_msgs/PoseStamped` | Gazebo pose publisher via bridge | The simulator's true pose of robot N in the world frame. Used only by the target sensor stub (to play the simulator's part) and by metrics logging. Never read by any robot, controller or SLAM stack. |
 
 ## Pheromone grid
 
@@ -56,4 +71,4 @@ Setup 4: each robot deposits and reads with its own SLAM pose, converted into `n
 - Ningyu: target sensor type and topic, nest position per world, how drift settings are passed per setup.
 - Muhammad: who publishes the per-robot odometry TF built from `odom_drift` for slam_toolbox, and the frame names (see note at the top).
 - Muhammad and Ningyu: speed limits shared by every setup. The ant controller uses 0.2 m/s forward and 1.0 rad/s turning for now; Nav2's limits in setups 1, 3 and 4 must match whatever we agree.
-- Mingyuan: ground truth for metrics is logged by a separate logger node only, never read by robots.
+- Mingyuan: ground truth for metrics comes from `/ground_truth/robot_N` and is logged by a separate logger node only, never read by robots.
