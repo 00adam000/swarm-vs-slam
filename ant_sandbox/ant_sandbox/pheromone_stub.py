@@ -14,11 +14,12 @@ class PheromoneStub(Node):
         #cell size
         self.declare_parameter('resolution', 0.25)
         #grid size
-        self.declare_parameter('width_m', 12.0)
-        self.declare_parameter('height_m', 12.0)
+        self.declare_parameter('width_m', 20.0)
+        self.declare_parameter('height_m', 20.0)
         #where the grids bottom left corner is on the nest frame
-        self.declare_parameter('origin_x', -6.0)
-        self.declare_parameter('origin_y', -6.0)
+        self.declare_parameter('origin_x', -10.0)
+        self.declare_parameter('origin_y', -10.0)
+        #with these defaults the grid covers the whole 20 x 20 m map (x and y from -10 to 10 m) as 80 x 80 cells of 0.25 m
         #fraction lost per second )evaporation)
         self.declare_parameter('evaporation_rate', 0.02)
         #max for sent scale
