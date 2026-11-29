@@ -23,7 +23,7 @@ def read_trial(path):
             'twice': rows[-1][2], 'length': rows[-1][0]}
 
 
-#mean ± sample standard deviation, the spread is 0 with a single seed
+#mean plus or minus the sample standard deviation, the spread is 0 with a single seed
 def fmt(values, unit=''):
     if not values:
         return '—'
