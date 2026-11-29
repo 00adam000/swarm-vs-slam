@@ -1,0 +1,7 @@
+# name evaporation_rate deposit_amount scent_gain
+A_no_scent 0.02 1.0 0.0
+B_current 0.02 1.0 4.0
+C_slow_evap 0.005 1.0 4.0
+D_strong_deposit 0.02 3.0 4.0
+E_high_gain 0.02 1.0 8.0
+F_combined 0.005 2.0 8.0
