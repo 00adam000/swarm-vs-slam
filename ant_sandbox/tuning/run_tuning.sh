@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #runs every tuning trial (each setting x robot count x seed) in its own container and saves one coverage CSV and one log per trial
 #usage: run_tuning.sh SETTINGS_FILE OUT_DIR, run on the host from anywhere, with options as environment variables:
-#  ROBOTS="3 5"  SEEDS="1 2"  JOBS=2  DURATION=400  WORLD=tuning_arena.sdf  TARGET_X=50  TARGET_Y=50
+#  ROBOTS="3 5"  SEEDS="1 2 3"  JOBS=2  DURATION=400  WORLD=tuning_arena.sdf  TARGET_X=50  TARGET_Y=50
 #SETTINGS_FILE has one line per setting: name evaporation_rate deposit_amount scent_gain (lines starting with # are skipped)
 set -euo pipefail
 
@@ -9,7 +9,7 @@ settings=$(realpath "$1")
 out=$(realpath -m "$2")
 mkdir -p "$out"
 export OUT="$out"
-export ROBOTS="${ROBOTS:-3 5}" SEEDS="${SEEDS:-1 2}" JOBS="${JOBS:-2}" DURATION="${DURATION:-400}"
+export ROBOTS="${ROBOTS:-3 5}" SEEDS="${SEEDS:-1 2 3}" JOBS="${JOBS:-2}" DURATION="${DURATION:-400}"
 #never more than 2 trials at once, each capped at 2 CPUs and 4 GB, so the laptop stays usable
 if [ "$JOBS" -gt 2 ]; then JOBS=2; fi
 #a trial whose simulation ran slower than half real time is invalid and is run again, up to 3 tries
