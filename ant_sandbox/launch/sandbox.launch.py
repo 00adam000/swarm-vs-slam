@@ -18,7 +18,7 @@ def arg(context, name):
 def start_gazebo(context):
     #find world file 
     share = get_package_share_directory('ant_sandbox')
-    world = os.path.join(share, 'worlds', 'test_world.sdf')
+    world = os.path.join(share, 'worlds', arg(context, 'world'))
     #configure Gazebo start settings
     if arg(context, 'headless').lower() == 'true':
         gz_args = f'-s -r --headless-rendering {world}'
@@ -36,9 +36,17 @@ def start_gazebo(context):
         executable='parameter_bridge',
         name='clock_bridge',
         arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        #the raw clock goes to /clock_raw and only the throttle below reads it
+        remappings=[('/clock', '/clock_raw')],
         output='screen',
     )
-    return [gz_sim, clock_bridge]
+    #passes the clock on to /clock 100 times per sim second, it runs on wall time itself so it doesnt listen to its own output
+    clock_throttle = Node(
+        package='ant_sandbox',
+        executable='clock_throttle',
+        output='screen',
+    )
+    return [gz_sim, clock_bridge, clock_throttle]
 
 #spawns a robot and starts its helpers
 def spawn_robot(context, name, index, x, y, yaw, seed):
@@ -154,16 +162,24 @@ def spawn_target(context):
     )]
 
 #the stub pheromone grid node which has no namespace since theres only one
-def generate_launch_description():
-    pheromone = Node(
+def start_pheromone(context):
+    return [Node(
         package='ant_sandbox',
         executable='pheromone_stub',
-        parameters=[{'use_sim_time': True}],
+        parameters=[{
+            'use_sim_time': True,
+            'evaporation_rate': float(arg(context, 'evaporation_rate')),
+        }],
         output='screen',
-    )
+    )]
+
+
+def generate_launch_description():
     # launch options and their defaults
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
+        #world file from the worlds folder, tuning_arena.sdf is the 20 x 20 m arena for tuning the swarm
+        DeclareLaunchArgument('world', default_value='test_world.sdf'),
         DeclareLaunchArgument('robot_name', default_value='robot_1'),
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
@@ -181,10 +197,12 @@ def generate_launch_description():
         DeclareLaunchArgument('num_robots', default_value='3'),
         #distance in metres from the nest centre to each robots start point, 0.5 m keeps 5 robots about 0.6 m apart so their 0.33 m wide bodies never touch
         DeclareLaunchArgument('start_radius', default_value='0.5'),
+        #fraction of scent lost per second, passed to the stub grid so tuning runs can change it
+        DeclareLaunchArgument('evaporation_rate', default_value='0.02'),
         #these functions are ran at launch time not when file is first read since they need real values
         OpaqueFunction(function=start_gazebo),
         OpaqueFunction(function=spawn_robots),
         OpaqueFunction(function=spawn_target),
         #start phermone stub
-        pheromone,
+        OpaqueFunction(function=start_pheromone),
     ])
