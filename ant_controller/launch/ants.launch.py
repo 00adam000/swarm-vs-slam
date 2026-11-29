@@ -41,8 +41,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         #robot_1 gets this seed, the others count up from it
         DeclareLaunchArgument('seed', default_value='0'),
-        DeclareLaunchArgument('deposit_amount', default_value='1.0'),
-        DeclareLaunchArgument('scent_gain', default_value='4.0'),
+        DeclareLaunchArgument('deposit_amount', default_value='2.0'),
+        DeclareLaunchArgument('scent_gain', default_value='8.0'),
         #runs at launch time since it needs the real number of robots
         OpaqueFunction(function=start_ants),
     ])

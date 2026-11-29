@@ -52,12 +52,12 @@ class AntNode(Node):
         self.declare_parameter('seed', 0)
         #explored scent: drop one deposit every 0.25m travelled (one grid cell), 1.0 units each
         self.declare_parameter('deposit_spacing', 0.25)
-        self.declare_parameter('deposit_amount', 1.0)
+        self.declare_parameter('deposit_amount', 2.0)
         #smell the grid at two points 0.75m away, 45 degrees (0.79 rad) to the left and right, and turn away from the stronger side
         self.declare_parameter('scent_probe_dist', 0.75)
         self.declare_parameter('scent_probe_angle', 0.79)
         #how hard to turn in rad/s for a full (100) scent difference between left and right
-        self.declare_parameter('scent_gain', 4.0)
+        self.declare_parameter('scent_gain', 8.0)
         #return to nest: the nest centre in the nest frame, and the robot counts as home within 0.4m of it
         self.declare_parameter('nest_x', 0.0)
         self.declare_parameter('nest_y', 0.0)

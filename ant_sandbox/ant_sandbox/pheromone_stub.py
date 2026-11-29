@@ -21,7 +21,7 @@ class PheromoneStub(Node):
         self.declare_parameter('origin_y', -10.0)
         #with these defaults the grid covers the whole 20 x 20 m map (x and y from -10 to 10 m) as 80 x 80 cells of 0.25 m
         #fraction lost per second )evaporation)
-        self.declare_parameter('evaporation_rate', 0.02)
+        self.declare_parameter('evaporation_rate', 0.005)
         #max for sent scale
         self.declare_parameter('saturation', 10.0)
         #how often to publish

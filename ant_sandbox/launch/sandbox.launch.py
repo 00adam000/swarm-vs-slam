@@ -198,7 +198,7 @@ def generate_launch_description():
         #distance in metres from the nest centre to each robots start point, 0.5 m keeps 5 robots about 0.6 m apart so their 0.33 m wide bodies never touch
         DeclareLaunchArgument('start_radius', default_value='0.5'),
         #fraction of scent lost per second, passed to the stub grid so tuning runs can change it
-        DeclareLaunchArgument('evaporation_rate', default_value='0.02'),
+        DeclareLaunchArgument('evaporation_rate', default_value='0.005'),
         #these functions are ran at launch time not when file is first read since they need real values
         OpaqueFunction(function=start_gazebo),
         OpaqueFunction(function=spawn_robots),

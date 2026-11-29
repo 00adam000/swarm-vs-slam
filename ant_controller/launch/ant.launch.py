@@ -31,7 +31,7 @@ def generate_launch_description():
         #random seed for the wandering, give each robot a different one so they dont all make the same turns
         DeclareLaunchArgument('seed', default_value='0'),
         #scent tuning: units laid per deposit, and turn rate in rad/s for a full left/right scent difference (0 switches scent steering off)
-        DeclareLaunchArgument('deposit_amount', default_value='1.0'),
-        DeclareLaunchArgument('scent_gain', default_value='4.0'),
+        DeclareLaunchArgument('deposit_amount', default_value='2.0'),
+        DeclareLaunchArgument('scent_gain', default_value='8.0'),
         ant,
     ])
