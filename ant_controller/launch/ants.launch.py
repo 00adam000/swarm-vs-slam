@@ -24,6 +24,9 @@ def start_ants(context):
                 'robot_name': f'robot_{k + 1}',
                 'use_sim_time': LaunchConfiguration('use_sim_time').perform(context),
                 'seed': str(seed + k),
+                #every robot in a run uses the same scent settings
+                'deposit_amount': LaunchConfiguration('deposit_amount').perform(context),
+                'scent_gain': LaunchConfiguration('scent_gain').perform(context),
             }.items(),
         )
         for k in range(count)
@@ -38,6 +41,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         #robot_1 gets this seed, the others count up from it
         DeclareLaunchArgument('seed', default_value='0'),
+        DeclareLaunchArgument('deposit_amount', default_value='1.0'),
+        DeclareLaunchArgument('scent_gain', default_value='4.0'),
         #runs at launch time since it needs the real number of robots
         OpaqueFunction(function=start_ants),
     ])

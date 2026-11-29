@@ -17,6 +17,8 @@ def generate_launch_description():
             #launch options arrive as text, ParameterValue turns them into a real true/false and a whole number
             'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool),
             'seed': ParameterValue(LaunchConfiguration('seed'), value_type=int),
+            'deposit_amount': ParameterValue(LaunchConfiguration('deposit_amount'), value_type=float),
+            'scent_gain': ParameterValue(LaunchConfiguration('scent_gain'), value_type=float),
         }],
         output='screen',
     )
@@ -28,5 +30,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         #random seed for the wandering, give each robot a different one so they dont all make the same turns
         DeclareLaunchArgument('seed', default_value='0'),
+        #scent tuning: units laid per deposit, and turn rate in rad/s for a full left/right scent difference (0 switches scent steering off)
+        DeclareLaunchArgument('deposit_amount', default_value='1.0'),
+        DeclareLaunchArgument('scent_gain', default_value='4.0'),
         ant,
     ])
