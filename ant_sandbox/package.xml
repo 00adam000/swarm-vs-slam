@@ -13,6 +13,8 @@
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <!-- Clock message for the clock throttle -->
+  <exec_depend>rosgraph_msgs</exec_depend>
   <exec_depend>swarm_interfaces</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>launch</exec_depend>
