@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- the person to be found: a fixed red pillar 30cm wide and 40cm tall, solid so the lidar sees it like any other object-->
+  <model name="target">
+    <static>true</static>
+    <link name="link">
+      <pose>0 0 0.2 0 0 0</pose>
+      <collision name="collision">
+        <geometry><cylinder><radius>0.15</radius><length>0.4</length></cylinder></geometry>
+      </collision>
+      <visual name="visual">
+        <geometry><cylinder><radius>0.15</radius><length>0.4</length></cylinder></geometry>
+        <material>
+          <ambient>0.9 0.1 0.1 1</ambient>
+          <diffuse>0.9 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
