@@ -1,0 +1,125 @@
+# RViz2 view of robot_1 only: its own SLAM map, lidar scan, Nav2 plan, footprint and TF.
+# Fixed frame = robot_1/map, so a "2D Goal Pose" click is a goal in robot_1's own map.
+# The grid is offset by (8.5, 9.2) so it lines up with the 20 x 20 m maze
+# (robot_1 starts at world (-8.5, -9.2) facing +x, and that is robot_1/map's origin).
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Tool Properties
+    Name: Tool Properties
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Reference Frame: <Fixed Frame>
+      Cell Size: 1
+      Plane Cell Count: 20
+      Offset:
+        X: 8.5
+        Y: 9.2
+        Z: 0
+      Color: 160; 160; 164
+      Value: true
+    - Class: rviz_default_plugins/Map
+      Name: robot_1 map
+      Enabled: true
+      Alpha: 0.7
+      Color Scheme: map
+      Draw Behind: true
+      Topic:
+        Value: /robot_1/map
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Update Topic:
+        Value: /robot_1/map_updates
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: robot_1 scan
+      Enabled: true
+      Style: Points
+      Size (Pixels): 3
+      Size (m): 0.05
+      Color Transformer: FlatColor
+      Color: 255; 60; 60
+      Decay Time: 0
+      Topic:
+        Value: /robot_1/scan
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+      Value: true
+    - Class: rviz_default_plugins/Path
+      Name: robot_1 plan
+      Enabled: true
+      Color: 25; 255; 0
+      Line Style: Lines
+      Line Width: 0.03
+      Topic:
+        Value: /robot_1/plan
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Value: true
+    - Class: rviz_default_plugins/Polygon
+      Name: robot_1 footprint
+      Enabled: true
+      Color: 255; 200; 0
+      Alpha: 1
+      Topic:
+        Value: /robot_1/local_costmap/published_footprint
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Value: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Arrows: true
+      Show Axes: true
+      Show Names: false
+      Marker Scale: 0.5
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: robot_1/map
+    Frame Rate: 15
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /robot_1/goal_pose
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Scale: 35
+      X: 8.5
+      Y: 9.2
+      Angle: 0
+      Near Clip Distance: 0.01
+      Target Frame: <Fixed Frame>
+      Value: TopDownOrtho (rviz_default_plugins)
+    Saved: ~
+Window Geometry:
+  Width: 1200
+  Height: 900
