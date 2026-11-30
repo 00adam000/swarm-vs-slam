@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- temporary test wrld -->
+  <world name="ant_test">
+    <!-- physics settings defining step size and time factor (set to real-time speed) smaller steps would be more accurate but slower, 1ms is a good middle ground of accuracy and speed -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- physics plugin for movement/collisions, UserCommands & SceneBroadcaster plugin for spawing robots and sending scene to gazebo window, Sensors plugin with ogre 2 rendering engine for GPU lidar functionality -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- lighting for world -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- endless flat plane for floor -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- nest marker: a flat yellow disk acting as the "spawn point" -->
+    <model name="nest_marker">
+      <static>true</static>
+      <pose>0 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>0.6</radius>
+              <length>0.002</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.9 0.8 0.2 1</ambient>
+            <diffuse>0.9 0.8 0.2 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- arena model which encompasses eveyr wall and obstacle into a fixed map-->
+    <model name="arena">
+      <static>true</static>
+      <link name="link">
+        <!-- the four outer walls each 0.5m high, each wall has a collision and a matching visual for said collision-->
+        <collision name="north_collision">
+          <pose>0 5.05 0.25 0 0 0</pose>
+          <geometry><box><size>10.2 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="north_visual">
+          <pose>0 5.05 0.25 0 0 0</pose>
+          <geometry><box><size>10.2 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="south_collision">
+          <pose>0 -5.05 0.25 0 0 0</pose>
+          <geometry><box><size>10.2 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="south_visual">
+          <pose>0 -5.05 0.25 0 0 0</pose>
+          <geometry><box><size>10.2 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="east_collision">
+          <pose>5.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 10.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="east_visual">
+          <pose>5.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 10.0 0.5</size></box></geometry>
+        </visual>
+        <collision name="west_collision">
+          <pose>-5.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 10.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="west_visual">
+          <pose>-5.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 10.0 0.5</size></box></geometry>
+        </visual>
+
+        <!-- obstacles recongizable by lidar 
+        blocks a and b: 2 thin blocks
+        block c: square block
+        pillar : a round pillar-->
+        <collision name="block_a_collision">
+          <!-- pose is located at the box centre therefore the z value for all obstacles is 0.25 since the box is 0.5m high total,-->
+          <pose>2.0 1.5 0.25 0 0 0</pose>
+          <geometry><box><size>2.0 0.3 0.5</size></box></geometry>
+        </collision>
+        <visual name="block_a_visual">
+          <pose>2.0 1.5 0.25 0 0 0</pose>
+          <geometry><box><size>2.0 0.3 0.5</size></box></geometry>
+        </visual>
+        <collision name="block_b_collision">
+          <pose>-2.0 2.0 0.25 0 0 0</pose>
+          <geometry><box><size>0.3 2.5 0.5</size></box></geometry>
+        </collision>
+        <visual name="block_b_visual">
+          <pose>-2.0 2.0 0.25 0 0 0</pose>
+          <geometry><box><size>0.3 2.5 0.5</size></box></geometry>
+        </visual>
+        <collision name="block_c_collision">
+          <pose>2.0 -2.5 0.25 0 0 0</pose>
+          <geometry><box><size>1.2 1.2 0.5</size></box></geometry>
+        </collision>
+        <visual name="block_c_visual">
+          <pose>2.0 -2.5 0.25 0 0 0</pose>
+          <geometry><box><size>1.2 1.2 0.5</size></box></geometry>
+        </visual>
+        <collision name="pillar_collision">
+          <pose>-2.5 -2.0 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.4</radius><length>0.5</length></cylinder></geometry>
+        </collision>
+        <visual name="pillar_visual">
+          <pose>-2.5 -2.0 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.4</radius><length>0.5</length></cylinder></geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

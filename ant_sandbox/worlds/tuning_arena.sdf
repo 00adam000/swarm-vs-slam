@@ -1,0 +1,184 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- plain 20 x 20 m walled arena the same size as the real map (x and y from -10 to 10 m), only for tuning the swarm until the real maze worlds are in the repo -->
+  <world name="tuning_arena">
+    <!-- 4ms physics steps at real-time speed, coarser than the test worlds 1ms so 5 robots still run at least half real time on 2 CPUs, at 0.2 m/s a robot moves under 1mm per step so driving and contacts are unchanged -->
+    <physics name="4ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- floor 22 x 22 m so the outer walls also stand on it -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>22 22</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>22 22</size></plane></geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="nest_marker">
+      <static>true</static>
+      <pose>0 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><cylinder><radius>0.6</radius><length>0.002</length></cylinder></geometry>
+          <material>
+            <ambient>0.9 0.8 0.2 1</ambient>
+            <diffuse>0.9 0.8 0.2 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="arena">
+      <static>true</static>
+      <link name="link">
+        <!-- outer walls 0.1m thick with their inner faces on the map edge at -10 and 10 m, so the whole map is floor the robots can reach -->
+        <collision name="north_collision">
+          <pose>0 10.05 0.25 0 0 0</pose>
+          <geometry><box><size>20.2 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="north_visual">
+          <pose>0 10.05 0.25 0 0 0</pose>
+          <geometry><box><size>20.2 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="south_collision">
+          <pose>0 -10.05 0.25 0 0 0</pose>
+          <geometry><box><size>20.2 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="south_visual">
+          <pose>0 -10.05 0.25 0 0 0</pose>
+          <geometry><box><size>20.2 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="east_collision">
+          <pose>10.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 20.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="east_visual">
+          <pose>10.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 20.0 0.5</size></box></geometry>
+        </visual>
+        <collision name="west_collision">
+          <pose>-10.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 20.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="west_visual">
+          <pose>-10.05 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 20.0 0.5</size></box></geometry>
+        </visual>
+
+        <!-- north west room: walls along y = 4 and x = -2 with a 2m doorway between x = -4 and -2, a dead end the swarm has to find its way into and out of -->
+        <collision name="nw_south_collision">
+          <pose>-7 4 0.25 0 0 0</pose>
+          <geometry><box><size>6.0 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="nw_south_visual">
+          <pose>-7 4 0.25 0 0 0</pose>
+          <geometry><box><size>6.0 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="nw_east_collision">
+          <pose>-2 7 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="nw_east_visual">
+          <pose>-2 7 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </visual>
+
+        <!-- south east room: the same shape turned round, doorway between x = 2 and 4 -->
+        <collision name="se_north_collision">
+          <pose>7 -4 0.25 0 0 0</pose>
+          <geometry><box><size>6.0 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="se_north_visual">
+          <pose>7 -4 0.25 0 0 0</pose>
+          <geometry><box><size>6.0 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="se_west_collision">
+          <pose>2 -7 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="se_west_visual">
+          <pose>2 -7 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </visual>
+
+        <!-- free standing walls in the other two corners, so the open floor is not one empty square -->
+        <collision name="ne_wall_collision">
+          <pose>6 5 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="ne_wall_visual">
+          <pose>6 5 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.0 0.5</size></box></geometry>
+        </visual>
+        <collision name="ne_bar_collision">
+          <pose>4 2 0.25 0 0 0</pose>
+          <geometry><box><size>4.0 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="ne_bar_visual">
+          <pose>4 2 0.25 0 0 0</pose>
+          <geometry><box><size>4.0 0.1 0.5</size></box></geometry>
+        </visual>
+        <collision name="sw_wall_collision">
+          <pose>-6 -3 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="sw_wall_visual">
+          <pose>-6 -3 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 6.0 0.5</size></box></geometry>
+        </visual>
+        <collision name="sw_bar_collision">
+          <pose>-4 -7 0.25 0 0 0</pose>
+          <geometry><box><size>4.0 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name="sw_bar_visual">
+          <pose>-4 -7 0.25 0 0 0</pose>
+          <geometry><box><size>4.0 0.1 0.5</size></box></geometry>
+        </visual>
+
+        <!-- two 1 x 1 m blocks a few metres from the nest, so robots leaving the nest meet something early -->
+        <collision name="block_n_collision">
+          <pose>1 4 0.25 0 0 0</pose>
+          <geometry><box><size>1.0 1.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="block_n_visual">
+          <pose>1 4 0.25 0 0 0</pose>
+          <geometry><box><size>1.0 1.0 0.5</size></box></geometry>
+        </visual>
+        <collision name="block_s_collision">
+          <pose>-1 -4 0.25 0 0 0</pose>
+          <geometry><box><size>1.0 1.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="block_s_visual">
+          <pose>-1 -4 0.25 0 0 0</pose>
+          <geometry><box><size>1.0 1.0 0.5</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
