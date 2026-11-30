@@ -36,6 +36,7 @@ setup(
         'console_scripts': [
             'pheromone_grid_node = pheromone_grid.grid_node:main',
             'dummy_swarm_pub = pheromone_grid.dummy_swarm_pub:main',
+            'hybrid_frontier_node = pheromone_grid.hybrid_frontier_node:main',
         ],
     },
 )
