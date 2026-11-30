@@ -13,10 +13,13 @@ setup(
         # ament index marker so `ros2 pkg` can find this package
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
-        ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name, ['package.xml', 'INTERFACE.md']),
         # Parameter files -> share/pheromone_grid/config/
         (os.path.join('share', package_name, 'config'),
             glob(os.path.join('config', '*.yaml'))),
+        # RViz configs -> share/pheromone_grid/rviz/
+        (os.path.join('share', package_name, 'rviz'),
+            glob(os.path.join('rviz', '*.rviz'))),
         # Launch files will be added here in Step 5.
     ],
     install_requires=['setuptools'],
@@ -31,7 +34,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            # Node executables are registered in later steps.
+            'pheromone_grid_node = pheromone_grid.grid_node:main',
+            'dummy_swarm_pub = pheromone_grid.dummy_swarm_pub:main',
         ],
     },
 )
