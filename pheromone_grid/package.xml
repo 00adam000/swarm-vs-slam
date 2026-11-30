@@ -5,14 +5,16 @@
   <version>0.1.0</version>
   <description>
     Shared virtual pheromone grid (explore + return layers) with exponential
-    evaporation, plus hybrid SLAM-map / pheromone frontier coordination for
-    the slam_trail_swarm setup. Consumes only TF-estimated robot poses.
+    evaporation, hybrid SLAM-map / pheromone frontier coordination for the
+    slam_trail_swarm setup, and per-robot slam_toolbox + Nav2 bringup for
+    the SLAM setups. Consumes only TF-estimated robot poses.
   </description>
   <maintainer email="you@example.com">TODO Your Name</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_python</buildtool_depend>
 
+  <!-- Nodes -->
   <exec_depend>rclpy</exec_depend>
   <exec_depend>action_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
@@ -23,6 +25,21 @@
   <exec_depend>tf2_geometry_msgs</exec_depend>
   <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+
+  <!-- Launch files -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_controller</exec_depend>
+  <exec_depend>nav2_planner</exec_depend>
+  <exec_depend>nav2_behaviors</exec_depend>
+  <exec_depend>nav2_bt_navigator</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>nav2_costmap_2d</exec_depend>
+  <exec_depend>nav2_navfn_planner</exec_depend>
+  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
