@@ -4,10 +4,10 @@
   <name>pheromone_grid</name>
   <version>0.1.0</version>
   <description>
-    Shared virtual pheromone grid (explore + return layers) with exponential
-    evaporation, hybrid SLAM-map / pheromone frontier coordination for the
-    slam_trail_swarm setup, and per-robot slam_toolbox + Nav2 bringup for
-    the SLAM setups. Consumes only TF-estimated robot poses.
+    Shared virtual pheromone grid (explored + target trails, per the repo
+    INTERFACE.md), SLAM-pose deposits and hybrid SLAM-map / pheromone
+    frontier exploration for slam_trail_swarm, plus a stopgap per-robot
+    slam_toolbox + Nav2 bringup. Receives only robots' own pose estimates.
   </description>
   <maintainer email="you@example.com">TODO Your Name</maintainer>
   <license>Apache-2.0</license>
@@ -15,6 +15,7 @@
   <buildtool_depend>ament_python</buildtool_depend>
 
   <!-- Nodes -->
+  <depend>swarm_interfaces</depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>action_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>

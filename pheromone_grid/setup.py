@@ -29,8 +29,8 @@ setup(
     zip_safe=True,
     maintainer='TODO Your Name',
     maintainer_email='you@example.com',
-    description='Shared two-layer pheromone grid and hybrid SLAM/trail '
-                'frontier coordination for swarm search-and-rescue.',
+    description='Shared pheromone grid (explored + target trails), SLAM-pose '
+                'deposits and hybrid SLAM/trail frontier exploration.',
     license='Apache-2.0',
     extras_require={
         'test': ['pytest'],
@@ -40,6 +40,7 @@ setup(
             'pheromone_grid_node = pheromone_grid.grid_node:main',
             'dummy_swarm_pub = pheromone_grid.dummy_swarm_pub:main',
             'hybrid_frontier_node = pheromone_grid.hybrid_frontier_node:main',
+            'slam_trail_depositor = pheromone_grid.slam_trail_depositor:main',
         ],
     },
 )

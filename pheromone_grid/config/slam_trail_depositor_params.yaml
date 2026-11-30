@@ -1,0 +1,13 @@
+# slam_trail_depositor (setup 4 only): one instance per robot.
+# robot_name is set per instance by the launch file.
+/**:
+  ros__parameters:
+    use_sim_time: true
+    robot_name: 'robot_1'
+    grid_frame: 'nest'              # must match pheromone_grid_node
+    base_frame_suffix: 'base_link'
+    trail_type: 0                   # 0 = EXPLORED (setup 4 lays the explored trail)
+    deposit_period_sec: 0.5         # one deposit every 0.5 s ...
+    deposit_amount: 0.5             # ... of 0.5 units (1 unit/s while moving)
+    min_move_m: 0.02                # no deposit while standing still
+    tf_timeout_sec: 2.0             # skip deposits if the pose is older than this

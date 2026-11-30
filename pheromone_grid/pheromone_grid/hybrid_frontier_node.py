@@ -4,9 +4,9 @@ One instance runs per robot (parameter ``robot_name``).
 
 Inputs (and ONLY these):
     /<robot_name>/map     nav_msgs/OccupancyGrid  this robot's PRIVATE SLAM map
-    /pheromone/explore    nav_msgs/OccupancyGrid  shared explore trail (world)
+    /pheromone/explored   nav_msgs/OccupancyGrid  shared explored trail (nest)
     TF                    <robot>/map -> <robot>/base_link   (robot pose)
-                          world -> <robot>/map               (static)
+                          nest -> <robot>/map   (static: known start pose)
 
 Outputs:
     /<robot_name>/navigate_to_pose   nav2_msgs/action/NavigateToPose goals
@@ -14,16 +14,19 @@ Outputs:
 
 Rules this node keeps:
     * Maps are never merged or shared. Frontiers come only from this robot's
-      own map. Teammates influence it only through the explore pheromone,
-      which itself is built from estimated (x, y) poses.
+      own map. Teammates influence it only through the explored trail,
+      which is built from each robot's own pose estimates
+      (/pheromone/deposit, see INTERFACE.md). This robot's own deposits are
+      sent by slam_trail_depositor.
     * The pheromone is NOT put into Nav2's costmap. It only lowers the score
       of candidate frontier destinations, so a robot can still drive back
       through its own fresh trail to get out of a dead end.
 
 Each ``replan_period_sec``:
     1. Detect and cluster frontiers on the private map.
-    2. Look up the robot pose (map frame) and world -> map (TF).
-    3. Sample the explore scent P(f) around each frontier goal (world frame).
+    2. Look up the robot pose (map frame) and nest -> map (TF).
+    3. Sample the explored scent P(f) around each frontier goal, converted
+       into the grid frame with the robot's known start pose.
     4. score = w_size*min(size, cap) - w_dist*dist - w_scent*P(f).
     5. Idle -> send the best goal. Active -> cancel and switch if the goal
        is no longer on a frontier, or if it is heavily scented
@@ -58,7 +61,7 @@ from pheromone_grid.frontier_utils import (ScoredFrontier, ScoreWeights,
                                            find_cluster_near,
                                            occupancy_to_array, score_and_rank,
                                            transform_2d, yaw_from_quaternion)
-from pheromone_grid.grid_node import apply_default_use_sim_time
+from pheromone_grid.ros_utils import apply_default_use_sim_time
 from pheromone_grid.grid_utils import sample_region_mean
 
 WARN_THROTTLE_SEC = 10.0
@@ -77,7 +80,7 @@ class GoalState(Enum):
 class ActiveGoal:
     seq: int
     map_xy: Tuple[float, float]
-    world_xy: Tuple[float, float]
+    grid_xy: Tuple[float, float]
     sent_time: Time
 
 
@@ -89,7 +92,7 @@ class Pose2D:
 
 
 class HybridFrontierNode(Node):
-    """Frontier explorer: private SLAM map + shared explore pheromone."""
+    """Frontier explorer: private SLAM map + shared explored trail."""
 
     def __init__(self) -> None:
         super().__init__('hybrid_frontier_node')
@@ -101,7 +104,7 @@ class HybridFrontierNode(Node):
 
         # Latest inputs (processed on the replan timer, not in callbacks).
         self.map_msg: Optional[OccupancyGrid] = None
-        self.scent_grid: Optional[np.ndarray] = None    # float32, 0..1
+        self.scent_grid: Optional[np.ndarray] = None    # 0..1 of saturation
         self.scent_info = None                          # MapMetaData
 
         # Goal bookkeeping. ``goal_seq`` increases for every goal sent or
@@ -150,10 +153,10 @@ class HybridFrontierNode(Node):
     def _load_parameters(self) -> None:
         p = self.declare_parameter
         self.robot = str(p('robot_name', 'robot_1').value).strip('/ ')
-        self.world_frame = p('world_frame', 'world').value
+        self.grid_frame = p('grid_frame', 'nest').value
         self.map_frame_suffix = p('map_frame_suffix', 'map').value
         self.base_frame_suffix = p('base_frame_suffix', 'base_link').value
-        self.scent_topic = p('scent_topic', '/pheromone/explore').value
+        self.scent_topic = p('scent_topic', '/pheromone/explored').value
 
         self.weights = ScoreWeights(
             w_size=float(p('w_size', 1.0).value),
@@ -182,10 +185,10 @@ class HybridFrontierNode(Node):
         self.map_msg = msg  # processed in _replan
 
     def _on_scent(self, msg: OccupancyGrid) -> None:
-        if msg.header.frame_id != self.world_frame:
+        if msg.header.frame_id != self.grid_frame:
             self.get_logger().warn(
                 f'{self.scent_topic} is in frame "{msg.header.frame_id}", '
-                f'expected "{self.world_frame}"; ignoring.',
+                f'expected "{self.grid_frame}"; ignoring.',
                 throttle_duration_sec=WARN_THROTTLE_SEC)
             return
         grid = occupancy_to_array(msg.data, msg.info.width, msg.info.height)
@@ -226,17 +229,17 @@ class HybridFrontierNode(Node):
                 throttle_duration_sec=WARN_THROTTLE_SEC)
             return
         robot_tf = self._lookup_2d(self.map_frame, self.base_frame)
-        world_from_map = self._lookup_2d(self.world_frame, self.map_frame)
-        if robot_tf is None or world_from_map is None:
+        grid_from_map = self._lookup_2d(self.grid_frame, self.map_frame)
+        if robot_tf is None or grid_from_map is None:
             return
         robot = Pose2D(*robot_tf)
 
-        ranked = self._rank_frontiers(robot, world_from_map)
+        ranked = self._rank_frontiers(robot, grid_from_map)
         self._manage_goal(ranked, robot, now)
         self._publish_markers(ranked)
 
     def _rank_frontiers(self, robot: Pose2D,
-                        world_from_map: Tuple[float, float, float]
+                        grid_from_map: Tuple[float, float, float]
                         ) -> List[ScoredFrontier]:
         """Detect frontiers on the private map and score them best-first."""
         info = self.map_msg.info
@@ -254,18 +257,18 @@ class HybridFrontierNode(Node):
                                 o.orientation.z, o.orientation.w),
             info.resolution, self.min_frontier_cells)
 
-        tx, ty, tyaw = world_from_map
-        world_goals = [transform_2d(f.goal[0], f.goal[1], tx, ty, tyaw)
-                       for f in frontiers]
-        scents = [self._scent_at(wx, wy) for wx, wy in world_goals]
+        tx, ty, tyaw = grid_from_map
+        grid_goals = [transform_2d(f.goal[0], f.goal[1], tx, ty, tyaw)
+                      for f in frontiers]
+        scents = [self._scent_at(gx, gy) for gx, gy in grid_goals]
         return score_and_rank(
-            frontiers, scents, world_goals, (robot.x, robot.y), self.weights,
+            frontiers, scents, grid_goals, (robot.x, robot.y), self.weights,
             blacklist=[(bx, by) for bx, by, _ in self.blacklist],
             blacklist_radius=self.blacklist_radius,
             min_goal_dist=self.min_goal_dist)
 
-    def _scent_at(self, wx: float, wy: float) -> float:
-        """Mean explore pheromone (0..1) around a world point; 0 if no grid."""
+    def _scent_at(self, gx: float, gy: float) -> float:
+        """Mean explored scent (0..1) around a grid-frame point; 0 if no grid."""
         if self.scent_grid is None:
             self.get_logger().warn(
                 f'[{self.robot}] no {self.scent_topic} yet; scoring '
@@ -273,7 +276,7 @@ class HybridFrontierNode(Node):
             return 0.0
         info = self.scent_info
         return sample_region_mean(
-            self.scent_grid, wx, wy, self.scent_radius,
+            self.scent_grid, gx, gy, self.scent_radius,
             info.origin.position.x, info.origin.position.y, info.resolution)
 
     def _manage_goal(self, ranked: List[ScoredFrontier], robot: Pose2D,
@@ -291,7 +294,7 @@ class HybridFrontierNode(Node):
                     f'replanning.')
                 self._cancel_goal()
             else:
-                goal_scent = self._scent_at(*self.active_goal.world_xy)
+                goal_scent = self._scent_at(*self.active_goal.grid_xy)
                 dist = math.hypot(gx - robot.x, gy - robot.y)
                 if (goal_scent > self.preempt_threshold
                         and dist > self.preempt_min_dist
@@ -337,7 +340,7 @@ class HybridFrontierNode(Node):
         self.goal_seq += 1
         seq = self.goal_seq
         self.active_goal = ActiveGoal(seq=seq, map_xy=(gx, gy),
-                                      world_xy=target.world_goal,
+                                      grid_xy=target.grid_goal,
                                       sent_time=now)
         self.goal_state = GoalState.PENDING
         self.get_logger().info(

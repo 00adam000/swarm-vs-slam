@@ -10,8 +10,10 @@ pytest. Everything here works on a 2D float32 NumPy array indexed as
   image. Flattening the array in C (row-major) order gives exactly the
   ``OccupancyGrid.data`` layout ``data[row * width + col]``.
 
-The pheromone grid only stores scent values derived from estimated robot
-poses. It never holds obstacle or LiDAR information.
+"World" in function names means "the grid's frame" (``nest`` by default,
+see the repo INTERFACE.md). The pheromone grid only stores scent values
+derived from robots' own pose estimates. It never holds obstacle or LiDAR
+information.
 """
 
 import math
@@ -83,8 +85,7 @@ def create_gaussian_kernel(radius_m: float, resolution: float) -> np.ndarray:
 
     With ``radius_m = 0.25`` and ``resolution = 0.20`` this is a 3x3 "plus"
     shape (the diagonals are 0.283 m away, outside the radius): centre 1.0,
-    4-neighbours ~0.278. Robots 0.5 m (2.5 cells) apart on the nest pad
-    therefore do not overlap at t = 0.
+    4-neighbours ~0.278.
 
     If ``radius_m < resolution``, the result is a single-cell ``[[1.0]]`` kernel.
     """
@@ -165,6 +166,36 @@ def decay_grid(grid: np.ndarray, decay_rate: float, dt: float,
     if zero_threshold > 0.0:
         grid[grid < zero_threshold] = 0.0
     return grid
+
+
+def evaporation_decay_constant(fraction_per_sec: float) -> float:
+    """Convert "fraction lost per second" into the rate used by decay_grid.
+
+    INTERFACE.md (and Adam's stub) define evaporation as a fraction lost per
+    second, applied as ``grid *= (1 - f) ** dt``. That equals
+    ``exp(-k * dt)`` with ``k = -ln(1 - f)``, which is what decay_grid uses.
+    """
+    if not 0.0 <= fraction_per_sec < 1.0:
+        raise ValueError('evaporation fraction must be in [0, 1)')
+    return -math.log1p(-fraction_per_sec)
+
+
+def deposit_at(grid: np.ndarray, x: float, y: float, amount: float,
+               origin_x: float, origin_y: float, resolution: float,
+               kernel: np.ndarray, max_value: float = math.inf) -> bool:
+    """Add ``amount`` (times ``kernel``) at grid-frame point (x, y), in place.
+
+    Returns False, and changes nothing, if (x, y) is outside the grid. Such
+    deposits are dropped, not clamped to the edge, so scent never piles up
+    along the border (INTERFACE.md). With a 1x1 kernel this is exactly
+    "add amount to the containing cell", as in Adam's stub.
+    """
+    h, w = grid.shape
+    cell = world_to_grid(x, y, origin_x, origin_y, resolution, w, h)
+    if cell is None:
+        return False
+    stamp_grid(grid, cell[0], cell[1], kernel, amount, max_value)
+    return True
 
 
 # ---------------------------------------------------------------------------

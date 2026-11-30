@@ -63,7 +63,7 @@ class ScoredFrontier:
     score: float
     scent: float
     dist: float
-    world_goal: Tuple[float, float] = field(default=(0.0, 0.0))
+    grid_goal: Tuple[float, float] = field(default=(0.0, 0.0))  # in the pheromone grid frame
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +214,7 @@ def is_blacklisted(x: float, y: float,
 
 def score_and_rank(frontiers: Sequence[Frontier],
                    scents: Sequence[float],
-                   world_goals: Sequence[Tuple[float, float]],
+                   grid_goals: Sequence[Tuple[float, float]],
                    robot_xy: Tuple[float, float],
                    weights: ScoreWeights,
                    blacklist: Sequence[Tuple[float, float]] = (),
@@ -223,12 +223,12 @@ def score_and_rank(frontiers: Sequence[Frontier],
     """Score every usable frontier and return them best-first.
 
     Frontiers whose goal is blacklisted, or closer than ``min_goal_dist`` to
-    the robot, are dropped. ``scents[i]`` and ``world_goals[i]`` belong to
+    the robot, are dropped. ``scents[i]`` and ``grid_goals[i]`` belong to
     ``frontiers[i]``.
     """
     rx, ry = robot_xy
     ranked = []
-    for f, scent, wgoal in zip(frontiers, scents, world_goals):
+    for f, scent, ggoal in zip(frontiers, scents, grid_goals):
         gx, gy = f.goal
         if is_blacklisted(gx, gy, blacklist, blacklist_radius):
             continue
@@ -237,7 +237,7 @@ def score_and_rank(frontiers: Sequence[Frontier],
             continue
         ranked.append(ScoredFrontier(
             frontier=f, score=frontier_score(f.size, dist, scent, weights),
-            scent=scent, dist=dist, world_goal=wgoal))
+            scent=scent, dist=dist, grid_goal=ggoal))
     ranked.sort(key=lambda s: s.score, reverse=True)
     return ranked
 

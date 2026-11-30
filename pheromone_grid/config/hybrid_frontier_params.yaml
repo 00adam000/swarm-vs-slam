@@ -7,15 +7,15 @@
     use_sim_time: true
 
     robot_name: 'robot_1'
-    world_frame: 'world'
+    grid_frame: 'nest'                # frame of the pheromone grid
     map_frame_suffix: 'map'           # -> <robot_name>/map
     base_frame_suffix: 'base_link'    # -> <robot_name>/base_link
-    scent_topic: '/pheromone/explore'
+    scent_topic: '/pheromone/explored'
 
     # score = w_size * min(size, max_size_cap) - w_dist * dist - w_scent * P
     w_size: 1.0
     w_dist: 1.5                       # per metre (straight line, map frame)
-    w_scent: 15.0                     # P is the mean explore scent in [0, 1]
+    w_scent: 15.0                     # P = mean explored scent, 0..1 of saturation
     max_size_cap: 50                  # cells
     min_frontier_cells: 5
     scent_sample_radius_m: 0.75

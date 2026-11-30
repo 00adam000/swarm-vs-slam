@@ -1,36 +1,26 @@
-# Parameters for the shared pheromone grid node (implemented in Step 2).
-# The top-level key must match the node name: pheromone_grid_node.
+# pheromone_grid_node parameters. Names and defaults follow the repo
+# INTERFACE.md ("Pheromone grid") and ant_sandbox's pheromone_stub, so the
+# ant controller sees identical values from either.
 pheromone_grid_node:
   ros__parameters:
-    # Gazebo publishes /clock via swarm_sim. Override to false for dummy tests.
-    use_sim_time: true
+    use_sim_time: true              # /clock from swarm_sim; false for dummy tests
 
-    # Robots whose TF pose (world -> <name>/base_link) deposits pheromone.
-    robot_names: ['robot_1', 'robot_2', 'robot_3']
-
-    # TF frames
-    world_frame: 'world'
-    base_frame_suffix: 'base_link'
-
-    # Grid geometry (20 m x 20 m maze centred at origin -> 100 x 100 cells)
-    resolution: 0.20
+    # Grid geometry, in grid_frame. 0.25 m cells, 20 m x 20 m -> 80 x 80.
+    # NOTE (open question in INTERFACE.md): swarm_sim puts the nest at
+    # world (-8.5, -8.2). If grid_frame stays 'nest', an origin of
+    # (-1.5, -1.8) is what covers the maze's world [-10, 10] box.
+    grid_frame: 'nest'
+    resolution: 0.25
     width_m: 20.0
     height_m: 20.0
     origin_x: -10.0
     origin_y: -10.0
 
-    # Explore layer (deposit_rate is scent per second at the kernel centre)
-    explore_deposit_rate: 0.4
-    explore_deposit_radius_m: 0.25
-    explore_decay_rate: 0.01        # 1/s  -> half-life ~69 s
+    # Evaporation: fraction lost per second, per trail.
+    explored_evaporation_rate: 0.005
+    target_evaporation_rate: 0.005
 
-    # Return layer (stronger, longer-lasting)
-    return_deposit_rate: 0.6
-    return_deposit_radius_m: 0.25
-    return_decay_rate: 0.005        # 1/s  -> half-life ~139 s
-
-    # Shared limits / timing
-    max_value: 1.0                  # float value that maps to 100 in OccupancyGrid
-    zero_threshold: 0.001           # values below this are zeroed
-    update_hz: 5.0                  # deposit + decay + publish rate
-    robot_timeout_sec: 2.0          # skip deposits if TF is older than this
+    saturation: 10.0                # units in a cell that read as 100
+    publish_rate: 2.0               # Hz
+    deposit_radius_m: 0.0           # 0 = single cell, as in INTERFACE.md
+    zero_threshold: 0.001           # units; smaller values are set to 0

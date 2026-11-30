@@ -1,11 +1,17 @@
-"""Shared pheromone grid (+ optional RViz) for trail_swarm / slam_trail_swarm.
+"""Shared pheromone grid (+ optional RViz), as specified in INTERFACE.md.
 
-Example (after sim.launch.py):
-    ros2 launch pheromone_grid pheromone_grid.launch.py num_robots:=5
+Used by trail_swarm (setup 2) and slam_trail_swarm (setup 4). Robots send
+deposits on /pheromone/deposit; the grid publishes /pheromone/explored and
+/pheromone/target.
+
+Examples (after sim.launch.py):
+    ros2 launch pheromone_grid pheromone_grid.launch.py
     ros2 launch pheromone_grid pheromone_grid.launch.py launch_rviz:=true
+    ros2 launch pheromone_grid pheromone_grid.launch.py use_sim_time:=false   # offline
 
-robot_names is built from num_robots as ['robot_1', ..., 'robot_N'], so it
-always matches the robots swarm_sim spawned with the same num_robots.
+num_robots is accepted so every pheromone_grid launch file takes the same
+arguments, but the grid itself needs no robot list: it accepts deposits
+from any robot.
 """
 import os
 
@@ -15,8 +21,6 @@ from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-MAX_ROBOTS = 5
-
 
 def _as_bool(text: str) -> bool:
     return text.strip().lower() in ('true', '1', 'yes')
@@ -25,16 +29,11 @@ def _as_bool(text: str) -> bool:
 def launch_setup(context):
     share = get_package_share_directory('pheromone_grid')
     use_sim_time = _as_bool(LaunchConfiguration('use_sim_time').perform(context))
-    num_robots = int(LaunchConfiguration('num_robots').perform(context))
-    explore_decay = float(
-        LaunchConfiguration('explore_decay_rate').perform(context))
-    return_decay = float(
-        LaunchConfiguration('return_decay_rate').perform(context))
+    explored_evap = float(
+        LaunchConfiguration('explored_evaporation_rate').perform(context))
+    target_evap = float(
+        LaunchConfiguration('target_evaporation_rate').perform(context))
     launch_rviz = _as_bool(LaunchConfiguration('launch_rviz').perform(context))
-    if not 1 <= num_robots <= MAX_ROBOTS:
-        raise RuntimeError(f'num_robots must be 1..{MAX_ROBOTS}, got {num_robots}')
-
-    robot_names = [f'robot_{i}' for i in range(1, num_robots + 1)]
 
     actions = [
         Node(
@@ -44,13 +43,11 @@ def launch_setup(context):
                 os.path.join(share, 'config', 'pheromone_params.yaml'),
                 # Launch arguments override the YAML file.
                 {'use_sim_time': use_sim_time,
-                 'robot_names': robot_names,
-                 'explore_decay_rate': explore_decay,
-                 'return_decay_rate': return_decay},
+                 'explored_evaporation_rate': explored_evap,
+                 'target_evaporation_rate': target_evap},
             ]),
-        LogInfo(msg=(f'[pheromone_grid] robots={robot_names} '
-                     f'explore_decay={explore_decay} return_decay={return_decay} '
-                     f'use_sim_time={use_sim_time}')),
+        LogInfo(msg=(f'[pheromone_grid] evaporation explored={explored_evap}/s '
+                     f'target={target_evap}/s use_sim_time={use_sim_time}')),
     ]
 
     if launch_rviz:
@@ -66,11 +63,12 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('num_robots', default_value='3',
-                              description='Robots robot_1..robot_N (1-5)'),
-        DeclareLaunchArgument('explore_decay_rate', default_value='0.01',
-                              description='Explore layer evaporation (1/s)'),
-        DeclareLaunchArgument('return_decay_rate', default_value='0.005',
-                              description='Return layer evaporation (1/s)'),
+                              description='Accepted for a uniform command line; '
+                                          'not used by the grid'),
+        DeclareLaunchArgument('explored_evaporation_rate', default_value='0.005',
+                              description='Fraction lost per second'),
+        DeclareLaunchArgument('target_evaporation_rate', default_value='0.005',
+                              description='Fraction lost per second'),
         DeclareLaunchArgument('launch_rviz', default_value='false'),
         OpaqueFunction(function=launch_setup),
     ])

@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from pheromone_grid.grid_utils import (create_gaussian_kernel, decay_grid,
+                                       deposit_at, evaporation_decay_constant,
                                        float_grid_to_occupancy_data,
                                        grid_dimensions, grid_to_world,
                                        sample_region_mean, stamp_grid,
@@ -265,3 +266,81 @@ def test_occupancy_data_range_and_type(grid):
 def test_occupancy_data_scales_with_max_value():
     g = np.array([[0.0, 1.0, 2.0]], dtype=np.float32)
     assert float_grid_to_occupancy_data(g, 2.0) == [0, 50, 100]
+
+
+# ---------------------------------------------------------------------------
+# INTERFACE.md grid: 0.25 m cells, 80 x 80, origin (-10, -10), saturation 10,
+# evaporation as a fraction lost per second. Must match ant_sandbox's stub.
+# ---------------------------------------------------------------------------
+
+IF_RES, IF_N, IF_SAT, IF_EVAP = 0.25, 80, 10.0, 0.005
+
+
+def stub_reference(deposits, steps):
+    """Re-implementation of pheromone_stub's maths, for comparison."""
+    layer = np.zeros((IF_N, IF_N))
+    for x, y, amount in deposits:
+        col = int(np.floor((x + 10.0) / IF_RES))
+        row = int(np.floor((y + 10.0) / IF_RES))
+        if 0 <= row < IF_N and 0 <= col < IF_N:
+            layer[row, col] += amount
+    for dt in steps:
+        layer *= (1.0 - IF_EVAP) ** dt
+    return np.clip(layer / IF_SAT * 100.0, 0.0, 100.0)
+
+
+def test_interface_grid_is_80_by_80():
+    assert grid_dimensions(20.0, 20.0, IF_RES) == (IF_N, IF_N)
+
+
+@pytest.mark.parametrize('f', [0.0, 0.005, 0.02, 0.5])
+def test_evaporation_fraction_matches_exponential(f):
+    k = evaporation_decay_constant(f)
+    for dt in (0.5, 1.0, 7.3):
+        assert math.exp(-k * dt) == pytest.approx((1.0 - f) ** dt)
+
+
+@pytest.mark.parametrize('f', [-0.1, 1.0, 2.0])
+def test_evaporation_fraction_rejects_invalid(f):
+    with pytest.raises(ValueError):
+        evaporation_decay_constant(f)
+
+
+def test_deposit_at_adds_to_one_cell_and_drops_outside():
+    layer = np.zeros((IF_N, IF_N))
+    single = create_gaussian_kernel(0.0, IF_RES)
+    assert deposit_at(layer, 0.1, 0.1, 2.5, -10, -10, IF_RES, single)
+    assert layer[40, 40] == pytest.approx(2.5) and layer.sum() == 2.5
+    # Outside the map: dropped, never clamped to the edge.
+    for x, y in [(10.0, 0.0), (-10.01, 5.0), (3.0, 25.0)]:
+        assert not deposit_at(layer, x, y, 1.0, -10, -10, IF_RES, single)
+    assert layer.sum() == pytest.approx(2.5)
+
+
+def test_no_storage_cap_like_the_stub():
+    layer = np.zeros((IF_N, IF_N))
+    single = create_gaussian_kernel(0.0, IF_RES)
+    for _ in range(30):
+        deposit_at(layer, 0.0, 0.0, 1.0, -10, -10, IF_RES, single)
+    assert layer.max() == pytest.approx(30.0)          # stored above saturation
+    assert max(float_grid_to_occupancy_data(layer, IF_SAT)) == 100  # reads 100
+
+
+def test_matches_pheromone_stub_end_to_end():
+    rng = np.random.default_rng(1)
+    deposits = [(float(x), float(y), float(a)) for x, y, a in zip(
+        rng.uniform(-11, 11, 400), rng.uniform(-11, 11, 400),
+        rng.uniform(0, 3, 400))]
+    steps = [0.5] * 40 + [0.37, 1.2]
+    expected = stub_reference(deposits, steps)
+
+    layer = np.zeros((IF_N, IF_N))
+    single = create_gaussian_kernel(0.0, IF_RES)
+    for x, y, a in deposits:
+        deposit_at(layer, x, y, a, -10, -10, IF_RES, single)
+    k = evaporation_decay_constant(IF_EVAP)
+    for dt in steps:
+        decay_grid(layer, k, dt, 0.0)
+    ours = np.array(float_grid_to_occupancy_data(layer, IF_SAT)).reshape(IF_N, IF_N)
+    # Published values agree to within 1 (we round, the stub truncates).
+    assert np.max(np.abs(ours - expected)) <= 1.0

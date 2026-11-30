@@ -7,6 +7,7 @@
 #   USE_SIM_TIME  true / false
 #   LIDAR_RANGE   3.5 (cheap) or 12.0 (expensive), from swarm_sim robot_types.yaml
 #   MAX_LIN_VEL   agreed maximum forward speed (m/s)
+#   MAX_ANG_VEL   agreed maximum turning speed (rad/s)
 #
 # Robot geometry (swarm_sim urdf/robot.urdf.xacro): body 0.30 x 0.24 m,
 # wheels reach y = +/-0.155 m, so the footprint is 0.30 x 0.31 m around
@@ -62,7 +63,7 @@ ROBOT_NS:
         max_lookahead_dist: 0.9
         lookahead_time: 1.5
         use_velocity_scaled_lookahead_dist: false
-        rotate_to_heading_angular_vel: 1.2
+        rotate_to_heading_angular_vel: MAX_ANG_VEL
         transform_tolerance: 0.2
         min_approach_linear_velocity: 0.05
         approach_velocity_scaling_dist: 0.6
@@ -185,7 +186,7 @@ ROBOT_NS:
       robot_base_frame: ROBOT_NS/base_link
       transform_tolerance: 0.2
       simulate_ahead_time: 2.0
-      max_rotational_vel: 1.0
+      max_rotational_vel: MAX_ANG_VEL
       min_rotational_vel: 0.4
       rotational_acc_lim: 3.2
 
