@@ -53,8 +53,10 @@ ROUTES = {
     'maze_1': [(8, -8), (8, -4), (-8, -4), (-8, 0), (8, 0), (8, 4), (-8, 4), (-8, 8), (8, 8)],
     # 3 x 3 rooms: left-bottom, left-middle, left-top, back, centre, centre-bottom,
     # right-bottom, back, right-middle, right-top (target corner). Centre-top room is sealed.
-    'maze_2': [(-7, -6.5), (-7, 0.5), (-7, 7), (-7, 0.5), (-0.5, 0.5), (-0.5, -6.5),
-               (6.5, -6.5), (-0.5, -6.5), (6.5, 0.5), (8, 8)],
+    # Task 3 tuned1: through the door centres (swarm_sim make_mazes.py: doors are 1.5 m gaps)
+    'maze_2': [(-7, -6.5), (-6.25, -3), (-7, 0.5), (-5.25, 4), (-7, 7), (-5.25, 4),
+               (-4, 0.75), (-0.5, 0.5), (1.75, -3), (-0.5, -6.5), (3, -7.25), (6.5, -6.5),
+               (3, -7.25), (1.75, -3), (3, 2.75), (6.5, 0.5), (5.75, 4), (8, 8)],
     # pillars: lanes between the pillar rows, the two walled-off corners, then the top
     'maze_3': [(-8, -4), (0, -8), (0, 0), (8, -8), (8, 3), (-8, 4), (-8, 8), (8, 8)],
 }
@@ -67,6 +69,7 @@ EDGE_CLEARANCE = 0.55  # m from the map edge: more than NavFn's 0.5 m goal toler
 EDGE_MARGIN = 0.3      # m: a waypoint this far inside the map bounds is sent directly
 MIN_PROGRESS = 0.5     # m: a hop closer than this to the robot means there is no way forward
 MAX_TRIES = 25         # Nav2 goals per waypoint (hops + final) before giving up
+DIRECT = True          # Task 3 tuned1: send waypoints straight to Nav2 (--hops: old behaviour)
 STATUS = {GoalStatus.STATUS_SUCCEEDED: 'SUCCEEDED', GoalStatus.STATUS_ABORTED: 'ABORTED',
           GoalStatus.STATUS_CANCELED: 'CANCELED'}
 
@@ -86,7 +89,7 @@ def pick_target(info, data, gx, gy, force_hop=False):
     ox, oy = info.origin.position.x, info.origin.position.y   # slam_toolbox maps are not rotated
     inside = (ox + EDGE_MARGIN <= gx <= ox + w * res - EDGE_MARGIN
               and oy + EDGE_MARGIN <= gy <= oy + h * res - EDGE_MARGIN)
-    if inside and not force_hop:
+    if (inside or DIRECT) and not force_hop:
         return gx, gy, False
     occupied = {i for i, v in enumerate(data) if v >= OCCUPIED_MIN}
     reach = int(math.ceil(CLEARANCE / res))
@@ -260,7 +263,11 @@ def main():
     ap.add_argument('--timeout', type=float, default=600.0, help='wall-clock seconds per Nav2 goal')
     ap.add_argument('--save', default=None,
                     help='save the map as SAVE.pgm + SAVE.yaml after every waypoint')
+    ap.add_argument('--hops', action='store_true',
+                    help='old behaviour: hop inside the SLAM map when a waypoint is outside it')
     args = ap.parse_args()
+    global DIRECT
+    DIRECT = not args.hops
 
     rclpy.init()
     node = RouteDriver(args.robot, args.odom)

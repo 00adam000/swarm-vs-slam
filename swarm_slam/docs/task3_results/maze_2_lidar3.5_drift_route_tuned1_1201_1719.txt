@@ -1,0 +1,37 @@
+run                       : maze_2_lidar3.5_drift_route_tuned1_1201_1719
+maze / setup / lidar      : maze_2 / slam_swarm / 3.5 m, drifted odometry, driver route
+ended                     : finished
+goals / waypoints         : 18
+driving time              : 394 s
+sim time while exploring  : 401 s (includes the 40 s end check)
+odometry error at the end : 1.144 m, -5.81 deg
+Nav2 goals succeeded      : 18
+Nav2 goals failed         : 0
+Nav2 goals canceled       : 0
+recoveries (spin/backup)  : 0
+failed to make progress   : 0
+collision ahead (RPP)     : 0
+planner failures          : 0
+explorer blacklisted      : 
+=== waypoint 1/18 world (-7, -6.5): SUCCEEDED after 1 Nav2 goal(s), 19 s sim
+=== waypoint 2/18 world (-6.25, -3): SUCCEEDED after 1 Nav2 goal(s), 23 s sim
+=== waypoint 3/18 world (-7, 0.5): SUCCEEDED after 1 Nav2 goal(s), 18 s sim
+=== waypoint 4/18 world (-5.25, 4): SUCCEEDED after 1 Nav2 goal(s), 23 s sim
+=== waypoint 5/18 world (-7, 7): SUCCEEDED after 1 Nav2 goal(s), 22 s sim
+=== waypoint 6/18 world (-5.25, 4): SUCCEEDED after 1 Nav2 goal(s), 17 s sim
+=== waypoint 7/18 world (-4, 0.75): SUCCEEDED after 1 Nav2 goal(s), 20 s sim
+=== waypoint 8/18 world (-0.5, 0.5): SUCCEEDED after 1 Nav2 goal(s), 18 s sim
+=== waypoint 9/18 world (1.75, -3): SUCCEEDED after 1 Nav2 goal(s), 23 s sim
+=== waypoint 10/18 world (-0.5, -6.5): SUCCEEDED after 1 Nav2 goal(s), 25 s sim
+=== waypoint 11/18 world (3, -7.25): SUCCEEDED after 1 Nav2 goal(s), 21 s sim
+=== waypoint 12/18 world (6.5, -6.5): SUCCEEDED after 1 Nav2 goal(s), 18 s sim
+=== waypoint 13/18 world (3, -7.25): SUCCEEDED after 1 Nav2 goal(s), 18 s sim
+=== waypoint 14/18 world (1.75, -3): SUCCEEDED after 1 Nav2 goal(s), 25 s sim
+=== waypoint 15/18 world (3, 2.75): SUCCEEDED after 1 Nav2 goal(s), 32 s sim
+=== waypoint 16/18 world (6.5, 0.5): SUCCEEDED after 1 Nav2 goal(s), 25 s sim
+=== waypoint 17/18 world (5.75, 4): SUCCEEDED after 1 Nav2 goal(s), 18 s sim
+=== waypoint 18/18 world (8, 8): SUCCEEDED after 1 Nav2 goal(s), 28 s sim
+[drive_route] done 17:27:02: 18/18 waypoints reached, 394 s sim time
+known area    : 206.48 m2  (free 197.83 m2, occupied 8.64 m2), unknown 191.51 m2
+coverage      : free 197.83 / reachable free floor 343.75 m2 = 57.6 %
+outside maze  : 0 known cells (0.00 m2) beyond the outer walls (should be 0: the lidar cannot see out)

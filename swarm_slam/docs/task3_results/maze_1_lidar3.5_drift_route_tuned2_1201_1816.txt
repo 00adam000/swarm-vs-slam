@@ -1,0 +1,28 @@
+run                       : maze_1_lidar3.5_drift_route_tuned2_1201_1816
+maze / setup / lidar      : maze_1 / slam_swarm / 3.5 m, drifted odometry, driver route
+ended                     : finished
+goals / waypoints         : 9
+driving time              : 500 s
+sim time while exploring  : 504 s (includes the 40 s end check)
+odometry error at the end : 0.744 m, +2.98 deg
+Nav2 goals succeeded      : 10
+Nav2 goals failed         : 1
+Nav2 goals canceled       : 0
+recoveries (spin/backup)  : 0
+failed to make progress   : 0
+collision ahead (RPP)     : 0
+planner failures          : 0
+explorer blacklisted      : 
+=== waypoint 1/9 world (8, -8): SUCCEEDED after 1 Nav2 goal(s), 85 s sim
+=== waypoint 2/9 world (8, -4): SUCCEEDED after 1 Nav2 goal(s), 20 s sim
+=== waypoint 3/9 world (-8, -4): SUCCEEDED after 1 Nav2 goal(s), 82 s sim
+=== waypoint 4/9 world (-8, 0): SUCCEEDED after 1 Nav2 goal(s), 20 s sim
+=== waypoint 5/9 world (8, 0): SUCCEEDED after 3 Nav2 goal(s), 87 s sim
+=== waypoint 6/9 world (8, 4): SUCCEEDED after 1 Nav2 goal(s), 20 s sim
+=== waypoint 7/9 world (-8, 4): SUCCEEDED after 1 Nav2 goal(s), 82 s sim
+=== waypoint 8/9 world (-8, 8): SUCCEEDED after 1 Nav2 goal(s), 20 s sim
+=== waypoint 9/9 world (8, 8): SUCCEEDED after 1 Nav2 goal(s), 83 s sim
+[drive_route] done 18:26:00: 9/9 waypoints reached, 500 s sim time
+known area    : 371.78 m2  (free 355.45 m2, occupied 16.32 m2), unknown 31.16 m2
+coverage      : free 355.45 / reachable free floor 383.52 m2 = 92.7 %
+outside maze  : 882 known cells (2.21 m2) beyond the outer walls (should be 0: the lidar cannot see out)

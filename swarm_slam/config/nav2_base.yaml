@@ -96,7 +96,7 @@ local_costmap:
       height: 3
       resolution: 0.05
       # 0.30 m x 0.24 m body box centred on base_link: corners at x = +/-0.15, y = +/-0.12
-      footprint: "[[0.15, 0.12], [0.15, -0.12], [-0.15, -0.12], [-0.15, 0.12]]"
+      footprint: "[[0.15, 0.155], [0.15, -0.155], [-0.15, -0.155], [-0.15, 0.155]]"   # body 0.30 x 0.24 m plus the wheels (y +/-0.155 m)
       transform_tolerance: 0.3
       initial_transform_timeout: 120.0   # s to wait for TF at start-up (slow VM)
       plugins: ["obstacle_layer", "inflation_layer"]
@@ -116,20 +116,26 @@ local_costmap:
           obstacle_min_range: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.35         # larger than the footprint's corner radius (0.19 m)
+        cost_scaling_factor: 3.0   # Task 3 tuned1: was 4.0
+        inflation_radius: 0.55         # Task 3 tuned1: was 0.35; footprint corner radius is 0.22 m
       always_send_full_costmap: false
 
 global_costmap:
   global_costmap:
     ros__parameters:
-      update_frequency: 1.0
+      # Task 3 tuned1: a rolling window big enough to hold the whole 20 x 20 m maze from any
+      # start, so goals past the edge of the SLAM map (into unseen rooms) are valid for NavFn.
+      # (A non-rolling costmap with a static layer always takes the SLAM map's size.)
+      rolling_window: true
+      width: 42
+      height: 42
+      update_frequency: 3.0          # Task 3 tuned1: was 1.0; new walls reach the plan sooner
       publish_frequency: 0.5
       global_frame: <ns>/map
       robot_base_frame: <ns>/base_link
-      footprint: "[[0.15, 0.12], [0.15, -0.12], [-0.15, -0.12], [-0.15, 0.12]]"
-      resolution: 0.05
-      track_unknown_space: true
+      footprint: "[[0.15, 0.155], [0.15, -0.155], [-0.15, -0.155], [-0.15, 0.155]]"   # body 0.30 x 0.24 m plus the wheels (y +/-0.155 m)
+      resolution: 0.1                # Task 3 tuned1: was 0.05; 420 x 420 cells keeps NavFn fast
+      track_unknown_space: false   # Task 3 tuned2: unknown = free for the planner (optimistic planning into unexplored space)
       transform_tolerance: 0.3
       initial_transform_timeout: 120.0   # map frame appears only after SLAM's first scan
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
@@ -153,8 +159,8 @@ global_costmap:
           obstacle_min_range: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.35
+        cost_scaling_factor: 3.0   # Task 3 tuned1: was 4.0
+        inflation_radius: 0.55         # Task 3 tuned1: was 0.35
       always_send_full_costmap: false
 
 planner_server:
