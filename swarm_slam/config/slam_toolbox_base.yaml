@@ -61,8 +61,8 @@ slam_toolbox:
     # Scan matching / pose graph
     use_scan_matching: true
     use_scan_barycenter: true
-    minimum_travel_distance: 0.3     # new pose-graph node every 0.3 m: consecutive 3.5 m scans still overlap > 90 %
-    minimum_travel_heading: 0.3      # ... or every 0.3 rad: a 360-degree lidar sees the same scene when turning
+    minimum_travel_distance: 0.15     # new scan every 0.15 m (0.13 m after slam_toolbox's 0.8 factor); see docs/slam_tuning.md section 11
+    minimum_travel_heading: 0.3      # only checked inside Karto; slam_toolbox's own scan filter checks distance only, so turning on the spot adds no scan
     scan_buffer_size: 10             # 10 scans x 0.3 m = the last 3 m, all inside the 3.5 m range
     scan_buffer_maximum_scan_distance: 10.0   # never reached: the buffer size limits first (3 m)
     link_match_minimum_response_fine: 0.1     # (matched WITHOUT the odometry penalty; a candidate if it still slides)

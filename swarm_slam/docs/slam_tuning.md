@@ -136,7 +136,7 @@ Only these five values changed; every robot (cheap and expensive) uses the same 
 | `loop_search_space_dimension` | 8.0 | 4.0 | 4.0 | +/-2 m covers the error after a loop; 8 m around a 3.5 m scan invites false matches |
 
 Kept on purpose: `max_laser_range` = lidar range (lower only throws away real wall hits);
-`resolution` 0.05 (1.5 m doors = 30 cells); `minimum_travel_distance`/`heading` 0.3 (scans
+`resolution` 0.05 (1.5 m doors = 30 cells); `minimum_travel_heading` 0.3 and `minimum_travel_distance` 0.3, the latter changed to 0.15 on 1 Dec, see section 11 (scans
 0.3 m apart still overlap > 90 %); scan buffer 10 scans (the last 3 m, inside the range);
 `loop_search_maximum_distance` 3.0 and `loop_match_minimum_chain_size` 10 (guards against
 look-alike corridors); `minimum_distance_penalty` 0.5 and `minimum_angle_penalty` 0.9;
@@ -250,3 +250,56 @@ behaves, so testing this way does not change Nav2.
 Every robot uses the same file; only `max_laser_range` follows the lidar. The changes make
 SLAM trust odometry in the same way for both. The 12 m check has not been run yet, so I
 cannot claim it works there until it is tested.
+
+## 11. Update 1 Dec 2026: `minimum_travel_distance` 0.3 -> 0.15, and Task 4
+
+### Why the change
+
+* slam_toolbox only passes a scan on to Karto once the robot has moved at least
+  sqrt(0.8) x `minimum_travel_distance` since the last scan it used. Its own scan filter checks
+  **distance only**; `minimum_travel_heading` is only checked later, inside Karto. With 0.3 the
+  robot had to move 0.27 m, and turning on the spot never added a scan.
+* Found in the first Task 4 run (expensive robot, 12 m lidar, Zayan Ajward's
+  `hybrid_frontier_node`):
+  1. After the first scan the map had only 3.0 m2 free. It looked like a starburst: beyond about
+     3 m the 1-degree beams are further apart than the 5 cm cells, and Karto only marks a cell
+     free after 2 beams pass through it (`min_pass_through` 2).
+  2. The explorer's first goal was 0.5 m away. The robot drove 0.25 m, then the goal was inside
+     the explorer's `min_goal_dist` (0.5 m), so it was cancelled and the robot stopped.
+  3. 0.25 m is 2 cm short of 0.27 m, so no second scan was ever added. The map, and with it the
+     explorer's choice, stayed frozen for 15 minutes.
+  4. Two spins on the spot (more than 2 rad each) added no scan, which confirms that turning
+     alone never updates the map.
+* With 0.15 (0.13 m effective) a new scan arrives about every 0.7 s at 0.2 m/s, and the robot
+  can no longer stop just under the threshold. slam_toolbox CPU stayed low.
+* The Task 2 results (section 6) were measured with 0.3. Task 3 re-runs the 3.5 m robot with 0.15.
+
+### Task 4: the expensive robot explores maze_1 on its own
+
+| Item | Value |
+|---|---|
+| Sim | `sim.launch.py setup:=expensive world:=maze_1 headless:=true` (12 m lidar) |
+| SLAM + Nav2 | `slam_bringup.launch.py num_robots:=1 lidar_range:=12.0` |
+| Explorer | `hybrid_swarm_coordination.launch.py num_robots:=1 w_scent:=0.0 launch_bringup:=false` (pheromone_grid, no scent) |
+| Odometry | **clean** Gazebo odometry (the odom_drift adapter is not built yet) |
+| End | explorer reported "no reachable frontiers" after goal id #60 (ids go up by 2 per goal, so about 30 frontier goals) |
+| Time | about 8 minutes wall clock, from the explorer log (the sim ran close to real time) |
+| Map | 400 x 402 cells = 20.00 x 20.10 m |
+| Known area | 392.89 m2 (free 375.46, occupied 17.43), unknown 9.12 m2 |
+| Coverage | free 375.46 / reachable free floor 383.52 m2 = **97.9 %** |
+| Known cells outside the maze | 0 |
+
+![Task 4 map](figures/task4_expensive_maze1.png)
+
+What the explorer needs from `swarm_slam`, and gets: the topic `/robot_1/map`, the TF
+`robot_1/map -> robot_1/base_link` (slam_toolbox + Gazebo odometry), the TF `nest -> robot_1/map`
+(via `world`, static, from swarm_sim) and the action `/robot_1/navigate_to_pose` (Nav2).
+The explorer reads only this robot's own map: no maps are merged.
+
+Limitations: one run, clean odometry. The `outside the grid` warnings in that run come from the
+pheromone grid's default origin (-10, -10) in `nest`, which misses most of the maze; they do not
+affect this run because `w_scent` is 0. Reported to the pheromone_grid owner.
+
+Viva question: *Why did spinning the robot not update the map?* Because slam_toolbox's scan filter
+only looks at the distance travelled since the last scan it used. A robot that turns but does not
+move never gets a new scan into the map.
