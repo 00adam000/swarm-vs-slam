@@ -1,0 +1,26 @@
+# pheromone_grid_node parameters. Names and defaults follow the repo
+# INTERFACE.md ("Pheromone grid") and ant_sandbox's pheromone_stub, so the
+# ant controller sees identical values from either.
+pheromone_grid_node:
+  ros__parameters:
+    use_sim_time: true              # /clock from swarm_sim; false for dummy tests
+
+    # Grid geometry, in grid_frame. 0.25 m cells, 20 m x 20 m -> 80 x 80.
+    # NOTE (open question in INTERFACE.md): swarm_sim puts the nest at
+    # world (-8.5, -8.2). If grid_frame stays 'nest', an origin of
+    # (-1.5, -1.8) is what covers the maze's world [-10, 10] box.
+    grid_frame: 'nest'
+    resolution: 0.25
+    width_m: 20.0
+    height_m: 20.0
+    origin_x: -10.0
+    origin_y: -10.0
+
+    # Evaporation: fraction lost per second, per trail.
+    explored_evaporation_rate: 0.005
+    target_evaporation_rate: 0.005
+
+    saturation: 10.0                # units in a cell that read as 100
+    publish_rate: 2.0               # Hz
+    deposit_radius_m: 0.0           # 0 = single cell, as in INTERFACE.md
+    zero_threshold: 0.001           # units; smaller values are set to 0
