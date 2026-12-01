@@ -2,9 +2,13 @@
 # Fixed frame = robot_1/map, so a "2D Goal Pose" click is a goal in robot_1's own map.
 # The grid is offset by (8.5, 9.2) so it lines up with the 20 x 20 m maze
 # (robot_1 starts at world (-8.5, -9.2) facing +x, and that is robot_1/map's origin).
+# The Views panel shows the current view type: it should say TopDownOrtho.
+# On the VM, start RViz with LIBGL_ALWAYS_SOFTWARE=1 (virgl gives GLSL errors).
 Panels:
   - Class: rviz_common/Displays
     Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
   - Class: rviz_common/Tool Properties
     Name: Tool Properties
 Visualization Manager:
