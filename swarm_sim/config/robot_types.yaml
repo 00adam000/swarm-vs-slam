@@ -1,0 +1,6 @@
+# The two robot variants. Body, wheels and speed are identical;
+# only the lidar differs (the onboard computer only matters for the cost model).
+cheap:
+  lidar_range: 3.5    # metres
+expensive:
+  lidar_range: 12.0   # metres
