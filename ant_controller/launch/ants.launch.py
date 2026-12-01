@@ -27,6 +27,9 @@ def start_ants(context):
                 #every robot in a run uses the same scent settings
                 'deposit_amount': LaunchConfiguration('deposit_amount').perform(context),
                 'scent_gain': LaunchConfiguration('scent_gain').perform(context),
+                'wander_turn': LaunchConfiguration('wander_turn').perform(context),
+                'wander_min_time': LaunchConfiguration('wander_min_time').perform(context),
+                'wander_max_time': LaunchConfiguration('wander_max_time').perform(context),
             }.items(),
         )
         for k in range(count)
@@ -43,6 +46,10 @@ def generate_launch_description():
         DeclareLaunchArgument('seed', default_value='0'),
         DeclareLaunchArgument('deposit_amount', default_value='2.0'),
         DeclareLaunchArgument('scent_gain', default_value='8.0'),
+        #wandering: gentler turns kept for 5 to 12 seconds so robots drive further down the long maze corridors before turning, it gave the most coverage in the maze_1 tests
+        DeclareLaunchArgument('wander_turn', default_value='0.15'),
+        DeclareLaunchArgument('wander_min_time', default_value='5.0'),
+        DeclareLaunchArgument('wander_max_time', default_value='12.0'),
         #runs at launch time since it needs the real number of robots
         OpaqueFunction(function=start_ants),
     ])

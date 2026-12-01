@@ -19,6 +19,9 @@ def generate_launch_description():
             'seed': ParameterValue(LaunchConfiguration('seed'), value_type=int),
             'deposit_amount': ParameterValue(LaunchConfiguration('deposit_amount'), value_type=float),
             'scent_gain': ParameterValue(LaunchConfiguration('scent_gain'), value_type=float),
+            'wander_turn': ParameterValue(LaunchConfiguration('wander_turn'), value_type=float),
+            'wander_min_time': ParameterValue(LaunchConfiguration('wander_min_time'), value_type=float),
+            'wander_max_time': ParameterValue(LaunchConfiguration('wander_max_time'), value_type=float),
         }],
         output='screen',
     )
@@ -33,5 +36,9 @@ def generate_launch_description():
         #scent tuning: units laid per deposit, and turn rate in rad/s for a full left/right scent difference (0 switches scent steering off)
         DeclareLaunchArgument('deposit_amount', default_value='2.0'),
         DeclareLaunchArgument('scent_gain', default_value='8.0'),
+        #wandering: largest random turn in rad/s and how long in seconds each one is kept
+        DeclareLaunchArgument('wander_turn', default_value='0.15'),
+        DeclareLaunchArgument('wander_min_time', default_value='5.0'),
+        DeclareLaunchArgument('wander_max_time', default_value='12.0'),
         ant,
     ])
