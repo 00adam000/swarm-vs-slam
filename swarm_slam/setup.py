@@ -25,6 +25,6 @@ setup(
     description='Per-robot slam_toolbox + Nav2 bringup for the Group 3 team simulator.',
     license='Apache-2.0',
     entry_points={
-        'console_scripts': [],   # no nodes yet (metrics nodes come in Task 5)
+        'console_scripts': ['odom_drift_tf = swarm_slam.odom_drift_tf:main'],
     },
 )

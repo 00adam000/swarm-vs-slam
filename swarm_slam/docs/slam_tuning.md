@@ -303,3 +303,60 @@ affect this run because `w_scent` is 0. Reported to the pheromone_grid owner.
 Viva question: *Why did spinning the robot not update the map?* Because slam_toolbox's scan filter
 only looks at the distance travelled since the last scan it used. A robot that turns but does not
 move never gets a new scan into the map.
+
+## 12. Drifted odometry (1 Dec 2026)
+
+INTERFACE.md says the SLAM robots must use odometry built from `/robot_N/odom_drift`, the same
+noise model the ant swarm uses. Until now every run used clean Gazebo odometry.
+
+### How it works
+
+* `launch/drift.launch.py` starts, for each robot, Adam's `ant_sandbox/odom_drift` node with the
+  **same settings and seeds as his `maze.launch.py`** (noise_v 0.05, noise_w 0.05,
+  heading_drift_per_m 0.0, seed 0 + k, start pose relative to the nest). Ants and SLAM robots
+  therefore get identical noise.
+* `swarm_slam/odom_drift_tf.py` (new node) turns the topic `/robot_N/odom_drift` into a TF.
+  Gazebo already publishes `robot_N/odom -> robot_N/base_link`, and a frame can have only one
+  parent, so the node publishes the frame above it:
+
+  `robot_N/map -(slam_toolbox)-> robot_N/odom_drift -(odom_drift_tf)-> robot_N/odom -(Gazebo)-> robot_N/base_link`
+
+  It picks `odom_drift -> odom` so that the whole chain `odom_drift -> base_link` equals the
+  drifted pose (re-anchored once so that it starts where Gazebo's odometry starts). The drifted
+  pose and Gazebo's pose are paired by time stamp (Adam's node copies the stamp).
+* `slam_bringup.launch.py ... odom_frame:=odom_drift odom_topic:=odom_drift` makes slam_toolbox,
+  the Nav2 costmaps and the controller use the drifted odometry. The explorer and the trail
+  depositor read the robot's pose through TF, so they also see only drifted odometry corrected
+  by this robot's own SLAM. Ground truth is not read anywhere on the robot side.
+
+Run order: `sim.launch.py` -> `drift.launch.py num_robots:=N` ->
+`slam_bringup.launch.py num_robots:=N ... odom_frame:=odom_drift odom_topic:=odom_drift` -> explorer.
+
+### Task 4 again, with drift: expensive robot, maze_1, 12 m lidar, w_scent 0
+
+| | Clean odometry (section 11) | Drifted odometry |
+|---|---|---|
+| Frontier goals sent | about 30 (last id #60) | 35 |
+| First goal -> "no reachable frontiers" | about 8 min (estimated) | 430 s = 7.2 min (wall clock, sim near real time) |
+| Map | 400 x 402 cells | 399 x 404 cells |
+| Known area | 392.89 m2 | 391.90 m2 |
+| Coverage of the reachable floor (383.52 m2) | **97.9 %** | **97.9 %** |
+| Known cells outside the maze | 0 | 0 |
+| Map edge past the bottom outer wall | none | 0.09 m (y -10.16 against -10.075) |
+| Odometry error at the end | 0 (clean) | heading +1.51 deg; `odom_drift -> odom` offset 0.246 m |
+
+![Task 4 with drift](figures/task4_expensive_maze1_drift.png)
+
+Reading: with the team's default noise (5 % on speed and turn rate, no constant heading bias)
+the 12 m lidar keeps the map almost exactly as good as with perfect odometry. The only visible
+sign of drift is a 9 cm overshoot at one outer wall. SLAM corrected the 1.5 deg heading error and
+the robot still explored the whole maze.
+
+Note on the error figure: in this run the node logged the translation of the `odom_drift -> odom`
+frame (0.246 m), not the robot's own position error. The two differ because the frame is rotated
+by the heading error. From this commit on, the node logs the robot's real position and heading
+error (drifted pose minus Gazebo pose).
+
+Next: the same run with the cheap robot (3.5 m lidar, Task 3), where the scan matcher has less
+to work with, and a stress test with `heading_drift_per_m` above 0 (value to agree with Adam so
+both setups use it).

@@ -12,7 +12,7 @@ For EACH robot robot_i it starts, all in namespace robot_i:
 
 Odometry source (team decision: SLAM robots must finally use odom_drift):
     odom_frame:=odom        odom_topic:=odom         clean Gazebo odometry (default, for testing)
-    odom_frame:=odom_drift  odom_topic:=odom_drift   drifted odometry (needs the odom_drift_tf node)
+    odom_frame:=odom_drift  odom_topic:=odom_drift   drifted odometry (start swarm_slam drift.launch.py first)
 
 It does NOT start: the simulator, any static TF (swarm_sim already publishes
 world -> robot_i/map), odometry drift, metrics, or an explorer.
