@@ -1,0 +1,29 @@
+# Parameters for hybrid_frontier_node (one instance per robot, slam_trail_swarm).
+# "/**" applies to every instance whatever its name or namespace. Set
+# robot_name per instance in the launch file (Step 5) or with
+# --ros-args -p robot_name:=robot_2
+/**:
+  ros__parameters:
+    use_sim_time: true
+
+    robot_name: 'robot_1'
+    grid_frame: 'nest'                # frame of the pheromone grid
+    map_frame_suffix: 'map'           # -> <robot_name>/map
+    base_frame_suffix: 'base_link'    # -> <robot_name>/base_link
+    scent_topic: '/pheromone/explored'
+
+    # score = w_size * min(size, max_size_cap) - w_dist * dist - w_scent * P
+    w_size: 1.0
+    w_dist: 1.5                       # per metre (straight line, map frame)
+    w_scent: 15.0                     # P = mean explored scent, 0..1 of saturation
+    max_size_cap: 50                  # cells
+    min_frontier_cells: 5
+    scent_sample_radius_m: 0.75
+
+    # Replanning and goal handling
+    replan_period_sec: 3.0
+    scent_preempt_threshold: 0.6      # switch goals above this P ...
+    preempt_min_dist_m: 1.5           # ... only if still farther than this
+    blacklist_radius_m: 0.6
+    blacklist_timeout_sec: 60.0
+    min_goal_dist_m: 0.5              # ignore frontiers this close to the robot
