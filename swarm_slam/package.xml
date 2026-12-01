@@ -30,6 +30,7 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
   <exec_depend>ant_sandbox</exec_depend>
   <exec_depend>swarm_sim</exec_depend>
 

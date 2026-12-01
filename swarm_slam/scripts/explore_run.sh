@@ -89,6 +89,9 @@ for try in 1 2 3; do
 done
 grep -q "Managed nodes are active" "$OUT/slam.log" 2>/dev/null || { echo "STOP: SLAM + Nav2 did not come up"; stop_all; exit 1; }
 
+# SLAM-side metrics for the team table (Task 5): one CSV row per robot
+start metrics ros2 run swarm_slam slam_metrics --ros-args -p run_id:=${RUN_ID:-$NAME} -p num_robots:=1 \
+  -p maze:=$MAZE -p use_sim_time:=true -p output:=$OUT/slam_metrics.csv
 if [ "$DRIVER" = route ]; then
   start route python3 -u ~/team_ws/src/swarm-vs-slam/swarm_slam/scripts/drive_route.py "$MAZE" \
     --odom odom_drift --timeout 300 --save "$OUT/map_live"
@@ -171,6 +174,9 @@ planner failures          : $(c "Failed to create plan|outside bounds|no valid p
 explorer blacklisted      : $(c "blacklist" "$OUT/explorer.log")
 $(grep -E "=== waypoint|\[drive_route\] done" "$OUT/route.log" 2>/dev/null)
 $(grep -E "known area|coverage|outside maze" "$OUT/report.txt")
+--- slam_metrics.csv (for the team table) ---
+$(cat "$OUT/slam_metrics.csv" 2>/dev/null)
 EOF
+mkdir -p ~/slam_runs/metrics; cp "$OUT/slam_metrics.csv" ~/slam_runs/metrics/$NAME.csv 2>/dev/null || true
 echo; echo "================ SUMMARY ================"; cat "$OUT/summary.txt"
 echo "picture: $OUT/map_view.png"
