@@ -156,7 +156,7 @@ def start_pheromone(context):
     evaporation = float(arg(context, 'evaporation_rate'))
     #extra floor added on every side so drifted deposits just past the outer walls are kept and not dropped
     margin = float(arg(context, 'grid_margin'))
-    #for her mazes with a 0.5m margin this is (-10 + 8.5 - 0.5, -10 + 8.2 - 0.5) = (-2.0, -2.3) m and 21 x 21 m (84 x 84 cells)
+    #for her mazes with a 1m margin this is (-10 + 8.5 - 1, -10 + 8.2 - 1) = (-2.5, -2.8) m and 22 x 22 m (88 x 88 cells)
     return [Node(
         package='pheromone_grid',
         executable='pheromone_grid_node',
@@ -193,7 +193,7 @@ def generate_launch_description():
         DeclareLaunchArgument('seed', default_value='0'),
         DeclareLaunchArgument('evaporation_rate', default_value='0.005'),
         #metres of grid added outside the maze on every side
-        DeclareLaunchArgument('grid_margin', default_value='0.5'),
+        DeclareLaunchArgument('grid_margin', default_value='1.0'),
         #physics step in seconds set through Gazebos set_physics service
         DeclareLaunchArgument('physics_step', default_value='0.004'),
         #these functions are ran at launch time since they need the real values
