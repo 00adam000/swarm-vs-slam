@@ -191,7 +191,8 @@ def generate_launch_description():
         DeclareLaunchArgument('noise_w', default_value='0.05'),
         DeclareLaunchArgument('heading_drift_per_m', default_value='0.0'),
         DeclareLaunchArgument('seed', default_value='0'),
-        DeclareLaunchArgument('evaporation_rate', default_value='0.005'),
+        #scent fades by this fraction per second, 0.0008 halves it in about 14 minutes so the robots still smell the first corridors when the far ones are being searched, it gave more coverage than 0.005 in the maze_1 tests
+        DeclareLaunchArgument('evaporation_rate', default_value='0.0008'),
         #metres of grid added outside the maze on every side
         DeclareLaunchArgument('grid_margin', default_value='1.0'),
         #physics step in seconds set through Gazebos set_physics service
