@@ -149,21 +149,26 @@ def start_helpers(context):
     return actions
 
 
-#the stub pheromone grid, its bottom left corner is the maze corner written in the nest frame so it covers the whole 20 x 20 m maze
+#Zayan's pheromone grid node, started directly so the origin can be set, its bottom left corner is the maze corner written in the nest frame so it covers the whole 20 x 20 m maze
 def start_pheromone(context):
     nest = sim_config('nest_poses.yaml')['nest']['center']
     bounds = sim_config('maze_bounds.yaml')[arg(context, 'world')]
+    evaporation = float(arg(context, 'evaporation_rate'))
     #for her mazes this is (-10 + 8.5, -10 + 8.2) = (-1.5, -1.8) m
     return [Node(
-        package='ant_sandbox',
-        executable='pheromone_stub',
+        package='pheromone_grid',
+        executable='pheromone_grid_node',
+        name='pheromone_grid_node',
         parameters=[{
             'use_sim_time': True,
+            'grid_frame': 'nest',
             'origin_x': bounds['x_min'] - nest[0],
             'origin_y': bounds['y_min'] - nest[1],
             'width_m': bounds['x_max'] - bounds['x_min'],
             'height_m': bounds['y_max'] - bounds['y_min'],
-            'evaporation_rate': float(arg(context, 'evaporation_rate')),
+            #his node has one evaporation rate per trail, both get our single evaporation_rate option
+            'explored_evaporation_rate': evaporation,
+            'target_evaporation_rate': evaporation,
         }],
         output='screen',
     )]
