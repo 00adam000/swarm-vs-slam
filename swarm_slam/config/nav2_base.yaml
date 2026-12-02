@@ -1,0 +1,226 @@
+# Nav2 parameters shared by EVERY robot (expensive and cheap are identical
+# apart from the lidar range). swarm_slam/config_gen.py fills in, per robot:
+#   <ns>               robot namespace, e.g. robot_1
+#   <odom_frame>       odometry frame inside the robot: odom (clean) or odom_drift
+#   <odom_topic>       odometry topic inside the namespace: odom (clean) or odom_drift
+#   <max_linear_vel>   top forward speed in m/s (team limit 0.2, same as the ants)
+#   <max_angular_vel>  top turning speed in rad/s (team limit 1.0, same as the ants)
+#   <lidar_range>      lidar max range in m (launch argument lidar_range)
+#   <obstacle_range>   lidar_range minus 0.1 m
+# It also puts /<ns>/ in front of every top-level key so each robot's nodes get
+# their own parameters (fully-qualified node names).
+# Based on Nav2 1.3.x (the Jazzy release): nav2_bringup/params/nav2_params.yaml
+#
+# Light-weight choices (to fit 3-5 stacks in one VM):
+#   - Regulated Pure Pursuit controller instead of MPPI (MPPI samples 2000 trajectories per cycle)
+#   - controller at 10 Hz, local costmap 4 Hz, global costmap 1 Hz
+#   - 2D obstacle layer instead of the 3D voxel layer
+#   - only the servers the default behaviour tree needs, plus the velocity smoother as a
+#     hard speed cap (no collision monitor, smoother, waypoint follower, docking, route server)
+#   - cmd_vel is plain geometry_msgs/Twist (enable_stamped_cmd_vel: false), as swarm_sim expects
+# Velocity path: controller_server / behavior_server -> cmd_vel_nav -> velocity_smoother -> cmd_vel
+# Tuning for the three mazes is Task 3.
+
+bt_navigator:
+  ros__parameters:
+    global_frame: <ns>/map
+    robot_base_frame: <ns>/base_link
+    odom_topic: <odom_topic>         # relative -> /<ns>/<odom_topic>
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    action_server_result_timeout: 900.0
+    navigators: ["navigate_to_pose"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+
+controller_server:
+  ros__parameters:
+    odom_topic: <odom_topic>         # current speed for the controller and goal checker
+    controller_frequency: 10.0
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    enable_stamped_cmd_vel: false
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    use_realtime_priority: false
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.3
+      movement_time_allowance: 15.0
+    general_goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      stateful: true
+      xy_goal_tolerance: 0.30
+      yaw_goal_tolerance: 6.28        # we do not care which way the robot faces at a frontier
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: <max_linear_vel>             # RPP never goes faster than this
+      lookahead_dist: 0.5
+      min_lookahead_dist: 0.3
+      max_lookahead_dist: 0.9
+      lookahead_time: 1.5
+      rotate_to_heading_angular_vel: <max_angular_vel> # turning on the spot
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: false
+      min_approach_linear_velocity: 0.05
+      approach_velocity_scaling_dist: 0.6
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.0
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: false
+      regulated_linear_scaling_min_radius: 0.9
+      regulated_linear_scaling_min_speed: 0.25
+      use_rotate_to_heading: true
+      rotate_to_heading_min_angle: 0.785
+      max_angular_accel: 3.2
+      allow_reversing: false
+      max_robot_pose_search_dist: 10.0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 4.0
+      publish_frequency: 1.0
+      global_frame: <ns>/<odom_frame>
+      robot_base_frame: <ns>/base_link
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      # 0.30 m x 0.24 m body box centred on base_link: corners at x = +/-0.15, y = +/-0.12
+      footprint: "[[0.15, 0.155], [0.15, -0.155], [-0.15, -0.155], [-0.15, 0.155]]"   # body 0.30 x 0.24 m plus the wheels (y +/-0.155 m)
+      transform_tolerance: 0.3
+      initial_transform_timeout: 120.0   # s to wait for TF at start-up (slow VM)
+      plugins: ["obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /<ns>/scan            # absolute: relative topics resolve under the costmap's own namespace
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: <lidar_range>     # clear free space along the whole beam
+          raytrace_min_range: 0.0
+          obstacle_max_range: <obstacle_range>  # mark hits up to just under max range
+          obstacle_min_range: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0   # Task 3 tuned1: was 4.0
+        inflation_radius: 0.55         # Task 3 tuned1: was 0.35; footprint corner radius is 0.22 m
+      always_send_full_costmap: false
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      # Task 3 tuned1: a rolling window big enough to hold the whole 20 x 20 m maze from any
+      # start, so goals past the edge of the SLAM map (into unseen rooms) are valid for NavFn.
+      # (A non-rolling costmap with a static layer always takes the SLAM map's size.)
+      rolling_window: true
+      width: 42
+      height: 42
+      update_frequency: 3.0          # Task 3 tuned1: was 1.0; new walls reach the plan sooner
+      publish_frequency: 0.5
+      global_frame: <ns>/map
+      robot_base_frame: <ns>/base_link
+      footprint: "[[0.15, 0.155], [0.15, -0.155], [-0.15, -0.155], [-0.15, 0.155]]"   # body 0.30 x 0.24 m plus the wheels (y +/-0.155 m)
+      resolution: 0.1                # Task 3 tuned1: was 0.05; 420 x 420 cells keeps NavFn fast
+      track_unknown_space: false   # Task 3 tuned2: unknown = free for the planner (optimistic planning into unexplored space)
+      transform_tolerance: 0.3
+      initial_transform_timeout: 120.0   # map frame appears only after SLAM's first scan
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_topic: /<ns>/map          # this robot's own SLAM map (no merging)
+        map_subscribe_transient_local: true
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /<ns>/scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: <lidar_range>
+          raytrace_min_range: 0.0
+          obstacle_max_range: <obstacle_range>
+          obstacle_min_range: 0.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0   # Task 3 tuned1: was 4.0
+        inflation_radius: 0.55         # Task 3 tuned1: was 0.35
+      always_send_full_costmap: false
+
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 1.0
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    GridBased:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.5
+      use_astar: true
+      allow_unknown: true
+
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    enable_stamped_cmd_vel: false
+    behavior_plugins: ["spin", "backup", "wait"]   # the three the default behaviour tree uses
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    local_frame: <ns>/<odom_frame>
+    global_frame: <ns>/map
+    robot_base_frame: <ns>/base_link
+    transform_tolerance: 0.2
+    simulate_ahead_time: 2.0
+    max_rotational_vel: <max_angular_vel>
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 3.2
+
+# Last stage before /<ns>/cmd_vel. Regulated Pure Pursuit has no turning-speed limit
+# while following a path, so this is what GUARANTEES the team limits (like the ants' min()).
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"              # only limits commands; does not need odometry
+    max_velocity: [<max_linear_vel>, 0.0, <max_angular_vel>]     # [x, y, turn]
+    min_velocity: [-<max_linear_vel>, 0.0, -<max_angular_vel>]
+    max_accel: [2.5, 0.0, 3.2]         # Nav2 defaults
+    max_decel: [-2.5, 0.0, -3.2]
+    odom_topic: <odom_topic>           # only used in CLOSED_LOOP mode
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+    enable_stamped_cmd_vel: false
+
+lifecycle_manager:
+  ros__parameters:
+    autostart: true
+    bond_timeout: 10.0          # generous: the VM can be slow when 5 robots start at once
+    attempt_respawn_reconnection: false
+    # slam_toolbox first so the map frame exists before the costmaps activate;
+    # bt_navigator last because it needs all the other servers to be up.
+    node_names: ["slam_toolbox", "controller_server", "planner_server", "behavior_server",
+                 "velocity_smoother", "bt_navigator"]

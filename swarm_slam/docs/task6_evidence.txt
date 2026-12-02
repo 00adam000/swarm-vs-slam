@@ -1,0 +1,130 @@
+== all map topics
+/robot_1/global_costmap/costmap
+/robot_1/global_costmap/costmap_raw
+/robot_1/global_costmap/costmap_raw_updates
+/robot_1/global_costmap/costmap_updates
+/robot_1/global_costmap/footprint
+/robot_1/global_costmap/global_costmap/transition_event
+/robot_1/global_costmap/obstacle_layer
+/robot_1/global_costmap/obstacle_layer_raw
+/robot_1/global_costmap/obstacle_layer_raw_updates
+/robot_1/global_costmap/obstacle_layer_updates
+/robot_1/global_costmap/published_footprint
+/robot_1/global_costmap/static_layer
+/robot_1/global_costmap/static_layer_raw
+/robot_1/global_costmap/static_layer_raw_updates
+/robot_1/global_costmap/static_layer_updates
+/robot_1/local_costmap/costmap
+/robot_1/local_costmap/costmap_raw
+/robot_1/local_costmap/costmap_raw_updates
+/robot_1/local_costmap/costmap_updates
+/robot_1/local_costmap/footprint
+/robot_1/local_costmap/local_costmap/transition_event
+/robot_1/local_costmap/obstacle_layer
+/robot_1/local_costmap/obstacle_layer_raw
+/robot_1/local_costmap/obstacle_layer_raw_updates
+/robot_1/local_costmap/obstacle_layer_updates
+/robot_1/local_costmap/published_footprint
+/robot_1/map
+/robot_1/map_metadata
+/robot_2/global_costmap/costmap
+/robot_2/global_costmap/costmap_raw
+/robot_2/global_costmap/costmap_raw_updates
+/robot_2/global_costmap/costmap_updates
+/robot_2/global_costmap/footprint
+/robot_2/global_costmap/global_costmap/transition_event
+/robot_2/global_costmap/obstacle_layer
+/robot_2/global_costmap/obstacle_layer_raw
+/robot_2/global_costmap/obstacle_layer_raw_updates
+/robot_2/global_costmap/obstacle_layer_updates
+/robot_2/global_costmap/published_footprint
+/robot_2/global_costmap/static_layer
+/robot_2/global_costmap/static_layer_raw
+/robot_2/global_costmap/static_layer_raw_updates
+/robot_2/global_costmap/static_layer_updates
+/robot_2/local_costmap/costmap
+/robot_2/local_costmap/costmap_raw
+/robot_2/local_costmap/costmap_raw_updates
+/robot_2/local_costmap/costmap_updates
+/robot_2/local_costmap/footprint
+/robot_2/local_costmap/local_costmap/transition_event
+/robot_2/local_costmap/obstacle_layer
+/robot_2/local_costmap/obstacle_layer_raw
+/robot_2/local_costmap/obstacle_layer_raw_updates
+/robot_2/local_costmap/obstacle_layer_updates
+/robot_2/local_costmap/published_footprint
+/robot_2/map
+/robot_2/map_metadata
+/robot_3/global_costmap/costmap
+/robot_3/global_costmap/costmap_raw
+/robot_3/global_costmap/costmap_raw_updates
+/robot_3/global_costmap/costmap_updates
+/robot_3/global_costmap/footprint
+/robot_3/global_costmap/global_costmap/transition_event
+/robot_3/global_costmap/obstacle_layer
+/robot_3/global_costmap/obstacle_layer_raw
+/robot_3/global_costmap/obstacle_layer_raw_updates
+/robot_3/global_costmap/obstacle_layer_updates
+/robot_3/global_costmap/published_footprint
+/robot_3/global_costmap/static_layer
+/robot_3/global_costmap/static_layer_raw
+/robot_3/global_costmap/static_layer_raw_updates
+/robot_3/global_costmap/static_layer_updates
+/robot_3/local_costmap/costmap
+/robot_3/local_costmap/costmap_raw
+/robot_3/local_costmap/costmap_raw_updates
+/robot_3/local_costmap/costmap_updates
+/robot_3/local_costmap/footprint
+/robot_3/local_costmap/local_costmap/transition_event
+/robot_3/local_costmap/obstacle_layer
+/robot_3/local_costmap/obstacle_layer_raw
+/robot_3/local_costmap/obstacle_layer_raw_updates
+/robot_3/local_costmap/obstacle_layer_updates
+/robot_3/local_costmap/published_footprint
+/robot_3/map
+/robot_3/map_metadata
+== /robot_1/map
+Publisher count: 1
+Node name: slam_toolbox
+Node namespace: /robot_1
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+Subscription count: 1
+Node name: global_costmap
+Node namespace: /robot_1/global_costmap
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+== /robot_2/map
+Publisher count: 1
+Node name: slam_toolbox
+Node namespace: /robot_2
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+Subscription count: 1
+Node name: global_costmap
+Node namespace: /robot_2/global_costmap
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+== /robot_3/map
+Publisher count: 1
+Node name: slam_toolbox
+Node namespace: /robot_3
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+Subscription count: 1
+Node name: global_costmap
+Node namespace: /robot_3/global_costmap
+Topic type: nav_msgs/msg/OccupancyGrid
+Topic type hash: RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7
+== shared /map topic?
+NO shared /map topic
+== SLAM or merge nodes
+/robot_1/slam_toolbox
+/robot_2/slam_toolbox
+/robot_3/slam_toolbox
+"robot_1/odom" -> "robot_1/base_link"
+"robot_1/map" -> "robot_1/odom"
+"robot_3/odom" -> "robot_3/base_link"
+"robot_3/map" -> "robot_3/odom"
+"robot_2/odom" -> "robot_2/base_link"
+"robot_2/map" -> "robot_2/odom"

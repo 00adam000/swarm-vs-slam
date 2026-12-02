@@ -1,0 +1,102 @@
+# slam_toolbox parameters shared by EVERY robot (expensive and cheap).
+# swarm_slam/config_gen.py fills in the placeholders per robot:
+#   <ns>           robot namespace, e.g. robot_1
+#   <odom_frame>   odometry frame inside the robot: odom (clean, Gazebo) or odom_drift
+#   <lidar_range>  lidar max range from the launch argument (the ONLY value that differs)
+# Based on slam_toolbox 2.8.x (the Jazzy release): config/mapper_params_online_async.yaml
+# slam_toolbox takes odometry ONLY from TF (base_frame looked up in odom_frame at each
+# scan's time) and starts the map at the first odometry pose, so map->odom starts as identity.
+#
+# Short-range facts (checked in the Jazzy source, Task 2):
+#   - max_laser_range is capped at the scan's range_max (3.5 m on the cheap robot).
+#   - Readings >= range_max (beams that hit nothing) are ignored for the map: they mark NO
+#     free space, so the strip straight ahead in a corridor stays unknown until driven into.
+#   - Scan matching uses EVERY finite reading (only inf/NaN are skipped), so no-hit beams
+#     must NOT be replaced by fake ranges.
+#
+# How odometry and the scan are weighed (Karto ScanMatcher, checked in the Jazzy source):
+#   Each scan is matched in a small window around the pose predicted by odometry. Every
+#   candidate pose gets   score = scan_response * distance_penalty * angle_penalty   with
+#     distance_penalty = max(1 - 0.2 * d^2 / distance_variance_penalty^2, minimum_distance_penalty)
+#     angle_penalty    = max(1 - 0.2 * dtheta^2 / angle_variance_penalty^2, minimum_angle_penalty)
+#   where d and dtheta are how far the candidate is from the odometry prediction.
+#   So the *_variance_penalty values are "how far odometry may be wrong" (metres / radians):
+#   SMALLER = trust odometry MORE; a HIGHER minimum_*_penalty floor = trust odometry LESS.
+#   Loop closures are matched WITHOUT these penalties.
+# Task 2 changes are marked "Task 2"; every other value was kept on purpose (see docs/slam_tuning.md).
+slam_toolbox:
+  ros__parameters:
+    # Solver (default Ceres settings from slam_toolbox)
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: None
+
+    # Frames and topics (namespaced per robot; all robots share one /tf tree)
+    odom_frame: <ns>/<odom_frame>    # robot_N/odom (Gazebo) or robot_N/odom_drift (odom_drift_tf)
+    map_frame: <ns>/map              # swarm_sim publishes world -> robot_N/map; we publish map -> odom frame
+    base_frame: <ns>/base_link
+    scan_topic: /<ns>/scan
+    map_name: /<ns>/map              # default is the absolute "/map", so it MUST be set per robot
+    mode: mapping
+    use_map_saver: false             # saves CPU; we never save maps during trials
+    use_lifecycle_manager: true      # started by the robot's lifecycle_manager (no RViz clicks)
+    enable_interactive_mode: false
+
+    debug_logging: false
+    throttle_scans: 1
+    transform_publish_period: 0.05   # map->odom published at 20 Hz
+    map_update_interval: 5.0         # Task 2: was 2.0. The grid is rebuilt from ALL stored scans each
+                                     # time; at 0.2 m/s the robot moves only 1 m in 5 s (< 1/3 of the range)
+    resolution: 0.05                 # 1.5 m doorways = 30 cells, 0.15 m walls = 3 cells
+    min_laser_range: 0.12            # same as the sim lidar's minimum range
+    max_laser_range: <lidar_range>   # = the lidar's own range: lower would only throw away real wall hits
+    minimum_time_interval: 0.5
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.0
+    stack_size_to_use: 40000000
+
+    # Scan matching / pose graph
+    use_scan_matching: true
+    use_scan_barycenter: true
+    minimum_travel_distance: 0.15     # new scan every 0.15 m (0.13 m after slam_toolbox's 0.8 factor); see docs/slam_tuning.md section 11
+    minimum_travel_heading: 0.3      # only checked inside Karto; slam_toolbox's own scan filter checks distance only, so turning on the spot adds no scan
+    scan_buffer_size: 10             # 10 scans x 0.3 m = the last 3 m, all inside the 3.5 m range
+    scan_buffer_maximum_scan_distance: 10.0   # never reached: the buffer size limits first (3 m)
+    link_match_minimum_response_fine: 0.1     # (matched WITHOUT the odometry penalty; a candidate if it still slides)
+    link_scan_maximum_distance: 1.5
+    loop_search_maximum_distance: 3.0          # old scans within 3 m are loop candidates (still overlap with 3.5 m range)
+    do_loop_closing: true
+    loop_match_minimum_chain_size: 10          # 10 scans (about 3 m) must agree: protects against look-alike corridors
+    loop_match_maximum_variance_coarse: 3.0
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+
+    # Correlation: the sequential scan matcher's search window around the odometry prediction
+    correlation_search_space_dimension: 0.3    # Task 2: was 0.5. Search +/-0.15 m (Karto's own default): plenty
+                                               # for ~1 cm of odometry error per step, and limits the worst slide
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1
+
+    # Loop-closure search window (loop matching ignores the odometry penalties)
+    loop_search_space_dimension: 4.0           # Task 2: was 8.0. +/-2 m covers the pose error after a loop;
+                                               # 8 m around a 3.5 m scan invites false matches (and 4x more positions to search)
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+
+    # Odometry vs scan (formula at the top of this file)
+    distance_variance_penalty: 0.1   # Task 2: was 0.5. A 2 cm correction costs < 1 % (real drift is still
+                                     # corrected where walls show it); a 10 cm slide along a plain corridor costs 20 %
+    angle_variance_penalty: 0.1      # Task 2: was 1.0, then 0.35 in Run 1 (heading still drifted to -5.8 deg with
+                                     # perfect odometry). 0.1 rad (~6 deg): a 0.6 deg correction costs 0.2 %, 2 deg
+                                     # costs 2.4 %; beyond ~4 deg the 0.9 floor caps the cost at 10 %
+    fine_search_angle_offset: 0.00349
+    coarse_search_angle_offset: 0.349
+    coarse_angle_resolution: 0.0349
+    minimum_angle_penalty: 0.9       # floor: a heading change can cost at most 10 %
+    minimum_distance_penalty: 0.5    # floor: never reached in the 0.3 m window (0.55 at its edge)
+    use_response_expansion: true     # only widens the ANGLE search when nothing matches at all
+    min_pass_through: 2
+    occupancy_threshold: 0.1
