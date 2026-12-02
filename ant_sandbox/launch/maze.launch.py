@@ -149,21 +149,28 @@ def start_helpers(context):
     return actions
 
 
-#the stub pheromone grid, its bottom left corner is the maze corner written in the nest frame so it covers the whole 20 x 20 m maze
+#Zayan's pheromone grid node, started directly so the origin can be set, its bottom left corner is the maze corner written in the nest frame so it covers the whole 20 x 20 m maze
 def start_pheromone(context):
     nest = sim_config('nest_poses.yaml')['nest']['center']
     bounds = sim_config('maze_bounds.yaml')[arg(context, 'world')]
-    #for her mazes this is (-10 + 8.5, -10 + 8.2) = (-1.5, -1.8) m
+    evaporation = float(arg(context, 'evaporation_rate'))
+    #extra floor added on every side so drifted deposits just past the outer walls are kept and not dropped
+    margin = float(arg(context, 'grid_margin'))
+    #for her mazes with a 1m margin this is (-10 + 8.5 - 1, -10 + 8.2 - 1) = (-2.5, -2.8) m and 22 x 22 m (88 x 88 cells)
     return [Node(
-        package='ant_sandbox',
-        executable='pheromone_stub',
+        package='pheromone_grid',
+        executable='pheromone_grid_node',
+        name='pheromone_grid_node',
         parameters=[{
             'use_sim_time': True,
-            'origin_x': bounds['x_min'] - nest[0],
-            'origin_y': bounds['y_min'] - nest[1],
-            'width_m': bounds['x_max'] - bounds['x_min'],
-            'height_m': bounds['y_max'] - bounds['y_min'],
-            'evaporation_rate': float(arg(context, 'evaporation_rate')),
+            'grid_frame': 'nest',
+            'origin_x': bounds['x_min'] - nest[0] - margin,
+            'origin_y': bounds['y_min'] - nest[1] - margin,
+            'width_m': bounds['x_max'] - bounds['x_min'] + 2.0 * margin,
+            'height_m': bounds['y_max'] - bounds['y_min'] + 2.0 * margin,
+            #his node has one evaporation rate per trail, both get our single evaporation_rate option
+            'explored_evaporation_rate': evaporation,
+            'target_evaporation_rate': evaporation,
         }],
         output='screen',
     )]
@@ -184,7 +191,10 @@ def generate_launch_description():
         DeclareLaunchArgument('noise_w', default_value='0.05'),
         DeclareLaunchArgument('heading_drift_per_m', default_value='0.0'),
         DeclareLaunchArgument('seed', default_value='0'),
-        DeclareLaunchArgument('evaporation_rate', default_value='0.005'),
+        #scent fades by this fraction per second, 0.0008 halves it in about 14 minutes so the robots still smell the first corridors when the far ones are being searched, it gave more coverage than 0.005 in the maze_1 tests
+        DeclareLaunchArgument('evaporation_rate', default_value='0.0008'),
+        #metres of grid added outside the maze on every side
+        DeclareLaunchArgument('grid_margin', default_value='1.0'),
         #physics step in seconds set through Gazebos set_physics service
         DeclareLaunchArgument('physics_step', default_value='0.004'),
         #these functions are ran at launch time since they need the real values
