@@ -113,14 +113,15 @@ class PheromoneGridNode(Node):
         p = self.declare_parameter
         self.grid_frame = str(p('grid_frame', 'nest').value)
         self.resolution = float(p('resolution', 0.25).value)
-        self.width_m = float(p('width_m', 20.0).value)
-        self.height_m = float(p('height_m', 20.0).value)
-        self.origin_x = float(p('origin_x', -10.0).value)
-        self.origin_y = float(p('origin_y', -10.0).value)
+        # Defaults match config/pheromone_params.yaml (maze + 1 m margin).
+        self.width_m = float(p('width_m', 22.0).value)
+        self.height_m = float(p('height_m', 22.0).value)
+        self.origin_x = float(p('origin_x', -2.5).value)
+        self.origin_y = float(p('origin_y', -2.8).value)
         self.explored_evaporation = float(
-            p('explored_evaporation_rate', 0.005).value)
+            p('explored_evaporation_rate', 0.0008).value)
         self.target_evaporation = float(
-            p('target_evaporation_rate', 0.005).value)
+            p('target_evaporation_rate', 0.0008).value)
         self.saturation = float(p('saturation', 10.0).value)
         self.publish_rate = float(p('publish_rate', 2.0).value)
         self.deposit_radius = float(p('deposit_radius_m', 0.0).value)

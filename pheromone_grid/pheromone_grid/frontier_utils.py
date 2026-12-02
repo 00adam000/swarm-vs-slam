@@ -255,3 +255,17 @@ def find_cluster_near(ranked: Sequence[ScoredFrontier], x: float, y: float,
         if d <= best_d:
             best, best_d = s, d
     return best
+
+
+def new_goal_candidates(ranked: Sequence[ScoredFrontier],
+                        min_goal_dist: float) -> List[ScoredFrontier]:
+    """Frontiers allowed as a NEW goal, best-first.
+
+    Frontiers closer than ``min_goal_dist`` to the robot are skipped while
+    farther ones exist, so the robot does not dither over tiny moves. If
+    only close ones are left they are all allowed, so the robot never
+    stops while frontiers remain. (The active goal is never dropped for
+    being close; see hybrid_frontier_node.)
+    """
+    far = [s for s in ranked if s.dist >= min_goal_dist]
+    return far if far else list(ranked)
