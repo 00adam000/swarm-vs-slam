@@ -59,7 +59,7 @@ What the grid needs from a robot, and nothing more: for each deposit, a position
 
 Reading: a robot looks up cells around the same pose it deposits with, so drift also moves where scent is read.
 
-Default grid parameters: 0.25 m cells, 20 m x 20 m (80 x 80 cells), origin (-10, -10) in `nest`, so the grid covers the whole map. Evaporation as a fraction lost per second (default 0.005), a cell reads 100 when it holds `saturation` units (default 10).
+Default grid parameters: 0.25 m cells, 22 m x 22 m (88 x 88 cells), origin (-2.5, -2.8) in `nest`, so the grid covers the whole map plus a 1 m margin for drifted deposits. Evaporation as a fraction lost per second (default 0.0008), a cell reads 100 when it holds `saturation` units (default 10).
 
 ## What each setup uses
 
