@@ -43,7 +43,8 @@ class AntNode(Node):
         self.declare_parameter('side_dist', 0.45)
         self.declare_parameter('side_gain', 3.0)
         #safety distance around the body, the wheel edge is 0.18m from the lidar so anything closer than 0.25m is nearly touching
-        self.declare_parameter('min_clearance', 0.25)
+        #0.35m because the other robots only show up on the lidar as their lidar head, so two robots touch at about 0.26m and 0.25m was too late to stop
+        self.declare_parameter('min_clearance', 0.35)
         #wandering: a random turn of up to 0.4 rad/s that is kept for 2 to 5 seconds
         self.declare_parameter('wander_turn', 0.15)
         self.declare_parameter('wander_min_time', 5.0)
