@@ -1,16 +1,29 @@
-"""Full slam_trail_swarm (setup 4) stack, run after swarm_sim.
+"""Setup 4 (slam_trail_swarm) stack, run after swarm_sim. Also used, with
+w_scent:=0.0, as the explorer for slam_swarm and expensive.
 
 Starts:
-    1. pheromone_grid.launch.py      shared grid (/pheromone/deposit in,
-                                     /pheromone/explored + /pheromone/target out)
-    2. robot_bringup.launch.py       slam_toolbox + Nav2 per robot (stopgap;
-                                     launch_bringup:=false if the SLAM
-                                     owner's bringup is already running)
+    1. pheromone_grid.launch.py         shared grid (/pheromone/deposit in,
+                                        /pheromone/explored + /pheromone/target out)
+    2. the SLAM side on DRIFTED odometry (launch_bringup:=true, default), both
+       from Muhammad's swarm_slam package:
+         drift.launch.py                Adam's odom_drift noise model + the
+                                        robot_N/odom_drift -> robot_N/odom TF
+         slam_bringup.launch.py         slam_toolbox + Nav2 per robot with
+                                        odom_frame:=odom_drift odom_topic:=odom_drift
+       launch_bringup:=false skips both (e.g. when explore_run.sh starts them).
     3. per robot:
-         slam_trail_depositor        deposits the explored trail from the
-                                     robot's own SLAM pose (in nest)
-         hybrid_frontier_node        picks frontiers from its private map,
-                                     penalised by /pheromone/explored
+         slam_trail_depositor           deposits the explored trail from the
+                                        robot's own SLAM pose, in nest
+         hybrid_frontier_node           picks frontiers from its private map,
+                                        penalised by /pheromone/explored
+
+Odometry (INTERFACE.md, team decision): every SLAM robot uses the same drifted
+odometry as the ants. With drift.launch.py running, TF is
+    robot_N/map -(slam_toolbox)-> robot_N/odom_drift -(odom_drift_tf)->
+    robot_N/odom -(Gazebo)-> robot_N/base_link
+so the depositor and the explorer, which read the robot's pose through TF,
+only ever see drifted odometry corrected by this robot's own SLAM. There is
+no option here to run the SLAM robots on clean odometry.
 
 Example:
     ros2 launch swarm_sim sim.launch.py setup:=slam_trail_swarm num_robots:=3 world:=maze_1
@@ -38,7 +51,6 @@ def _as_bool(text: str) -> bool:
 
 def launch_setup(context):
     share = get_package_share_directory('pheromone_grid')
-    launch_dir = os.path.join(share, 'launch')
 
     def arg(name: str) -> str:
         return LaunchConfiguration(name).perform(context)
@@ -52,7 +64,7 @@ def launch_setup(context):
 
     actions = [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(launch_dir, 'pheromone_grid.launch.py')),
+            os.path.join(share, 'launch', 'pheromone_grid.launch.py')),
         launch_arguments={
             'use_sim_time': arg('use_sim_time'),
             'num_robots': arg('num_robots'),
@@ -62,15 +74,32 @@ def launch_setup(context):
         }.items())]
 
     if launch_bringup:
+        slam_launch = os.path.join(get_package_share_directory('swarm_slam'),
+                                   'launch')
+        # Drifted odometry first: Adam's noise model + the odom_drift TF.
         actions.append(IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
-                os.path.join(launch_dir, 'robot_bringup.launch.py')),
+                os.path.join(slam_launch, 'drift.launch.py')),
             launch_arguments={
+                'num_robots': arg('num_robots'),
+                'noise_v': arg('noise_v'),
+                'noise_w': arg('noise_w'),
+                'heading_drift_per_m': arg('heading_drift_per_m'),
+                'seed': arg('seed'),
                 'use_sim_time': arg('use_sim_time'),
+            }.items()))
+        # Then SLAM + Nav2 on top of it (never on clean odometry).
+        actions.append(IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(slam_launch, 'slam_bringup.launch.py')),
+            launch_arguments={
                 'num_robots': arg('num_robots'),
                 'lidar_range': arg('lidar_range'),
                 'max_linear_vel': arg('max_linear_vel'),
                 'max_angular_vel': arg('max_angular_vel'),
+                'odom_frame': 'odom_drift',
+                'odom_topic': 'odom_drift',
+                'use_sim_time': arg('use_sim_time'),
             }.items()))
 
     config = os.path.join(share, 'config')
@@ -94,9 +123,11 @@ def launch_setup(context):
                  'w_scent': w_scent},
             ]))
 
+    bringup = ('swarm_slam drift + SLAM/Nav2 on odom_drift' if launch_bringup
+               else 'off (started elsewhere)')
     actions.append(LogInfo(msg=(
         f'[hybrid_swarm_coordination] robots={robots} w_scent={w_scent} '
-        f'bringup={"on" if launch_bringup else "off (external)"}')))
+        f'bringup={bringup}')))
     return actions
 
 
@@ -111,11 +142,23 @@ def generate_launch_description():
         DeclareLaunchArgument('target_evaporation_rate', default_value='0.0008'),
         DeclareLaunchArgument('launch_rviz', default_value='false'),
         DeclareLaunchArgument('launch_bringup', default_value='true',
-                              description='Start slam_toolbox + Nav2 per robot'),
-        DeclareLaunchArgument('lidar_range', default_value='3.5'),
+                              description='Start swarm_slam drift + SLAM/Nav2 '
+                                          '(on drifted odometry)'),
+        # Passed to swarm_slam slam_bringup.launch.py (team limits).
+        DeclareLaunchArgument('lidar_range', default_value='3.5',
+                              description='3.5 cheap, 12.0 expensive'),
         DeclareLaunchArgument('max_linear_vel', default_value='0.2',
                               description='Agreed max forward speed (m/s)'),
         DeclareLaunchArgument('max_angular_vel', default_value='1.0',
                               description='Agreed max turning speed (rad/s)'),
+        # Passed to swarm_slam drift.launch.py (same defaults as the ants).
+        DeclareLaunchArgument('noise_v', default_value='0.05',
+                              description='Odometry speed noise (fraction)'),
+        DeclareLaunchArgument('noise_w', default_value='0.05',
+                              description='Odometry turn-rate noise (fraction)'),
+        DeclareLaunchArgument('heading_drift_per_m', default_value='0.0',
+                              description='Odometry heading drift (rad/s per m/s)'),
+        DeclareLaunchArgument('seed', default_value='0',
+                              description='Noise seed; robot_k uses seed + k - 1'),
         OpaqueFunction(function=launch_setup),
     ])

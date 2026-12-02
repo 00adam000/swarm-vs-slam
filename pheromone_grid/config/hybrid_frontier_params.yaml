@@ -1,6 +1,6 @@
 # Parameters for hybrid_frontier_node (one instance per robot, slam_trail_swarm).
 # "/**" applies to every instance whatever its name or namespace. Set
-# robot_name per instance in the launch file (Step 5) or with
+# robot_name per instance in the launch file or with
 # --ros-args -p robot_name:=robot_2
 /**:
   ros__parameters:
@@ -26,4 +26,5 @@
     preempt_min_dist_m: 1.5           # ... only if still farther than this
     blacklist_radius_m: 0.6
     blacklist_timeout_sec: 60.0
-    min_goal_dist_m: 0.5              # ignore frontiers this close to the robot
+    min_goal_dist_m: 0.5              # new goals skip frontiers this close while farther ones
+                                      # exist; an active goal is never dropped for being close

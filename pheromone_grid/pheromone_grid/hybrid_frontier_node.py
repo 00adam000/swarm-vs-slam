@@ -59,6 +59,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from pheromone_grid.frontier_utils import (ScoredFrontier, ScoreWeights,
                                            extract_frontiers,
                                            find_cluster_near,
+                                           new_goal_candidates,
                                            occupancy_to_array, score_and_rank,
                                            transform_2d, yaw_from_quaternion)
 from pheromone_grid.ros_utils import apply_default_use_sim_time
@@ -234,14 +235,23 @@ class HybridFrontierNode(Node):
             return
         robot = Pose2D(*robot_tf)
 
+        # Every usable frontier, however close: used to decide whether the
+        # active goal is still on a frontier. Only new goals respect
+        # min_goal_dist (with a fallback), so a goal is never cancelled
+        # just because the robot has got close to it.
         ranked = self._rank_frontiers(robot, grid_from_map)
-        self._manage_goal(ranked, robot, now)
-        self._publish_markers(ranked)
+        candidates = new_goal_candidates(ranked, self.min_goal_dist)
+        self._manage_goal(ranked, candidates, robot, now)
+        self._publish_markers(candidates)
 
     def _rank_frontiers(self, robot: Pose2D,
                         grid_from_map: Tuple[float, float, float]
                         ) -> List[ScoredFrontier]:
-        """Detect frontiers on the private map and score them best-first."""
+        """Detect frontiers on the private map and score them best-first.
+
+        Blacklisted frontiers are left out; close ones are kept (see
+        new_goal_candidates).
+        """
         info = self.map_msg.info
         try:
             grid = occupancy_to_array(self.map_msg.data, info.width,
@@ -265,7 +275,7 @@ class HybridFrontierNode(Node):
             frontiers, scents, grid_goals, (robot.x, robot.y), self.weights,
             blacklist=[(bx, by) for bx, by, _ in self.blacklist],
             blacklist_radius=self.blacklist_radius,
-            min_goal_dist=self.min_goal_dist)
+            min_goal_dist=0.0)
 
     def _scent_at(self, gx: float, gy: float) -> float:
         """Mean explored scent (0..1) around a grid-frame point; 0 if no grid."""
@@ -279,10 +289,15 @@ class HybridFrontierNode(Node):
             self.scent_grid, gx, gy, self.scent_radius,
             info.origin.position.x, info.origin.position.y, info.resolution)
 
-    def _manage_goal(self, ranked: List[ScoredFrontier], robot: Pose2D,
+    def _manage_goal(self, ranked: List[ScoredFrontier],
+                     candidates: List[ScoredFrontier], robot: Pose2D,
                      now: Time) -> None:
-        """Decide whether to keep, replace or start a Nav2 goal."""
-        best = ranked[0] if ranked else None
+        """Decide whether to keep, replace or start a Nav2 goal.
+
+        ``ranked``: every usable frontier (to check the active goal).
+        ``candidates``: frontiers allowed as a new goal, best-first.
+        """
+        best = candidates[0] if candidates else None
 
         if self.goal_state == GoalState.ACTIVE and self.active_goal:
             gx, gy = self.active_goal.map_xy

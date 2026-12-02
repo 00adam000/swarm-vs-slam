@@ -11,6 +11,7 @@ import pytest
 from pheromone_grid.frontier_utils import (ScoreWeights, cells_to_xy,
                                            cluster_cells, extract_frontiers,
                                            find_cluster_near, frontier_mask,
+                                           new_goal_candidates,
                                            frontier_score, is_blacklisted,
                                            occupancy_to_array, score_and_rank,
                                            transform_2d, yaw_from_quaternion)
@@ -275,3 +276,38 @@ def test_scent_sampled_at_world_goal_penalises_trail():
     assert on_trail > 0.2 and off_trail == 0.0
     assert frontier_score(20, 2.0, off_trail, WEIGHTS) > \
         frontier_score(20, 2.0, on_trail, WEIGHTS)
+
+
+# ---------------------------------------------------------------------------
+# New-goal candidates (fix for the "goal cancelled when close" stall)
+# ---------------------------------------------------------------------------
+
+def test_new_goal_candidates_skip_close_frontiers_while_far_ones_exist():
+    fs, _ = _two_identical_frontiers()
+    robot = fs[0].goal                    # standing on frontier 0
+    ranked = score_and_rank(fs, [0.0, 0.0], [f.goal for f in fs], robot,
+                            WEIGHTS)
+    assert len(ranked) == 2               # close frontiers are kept in ranked
+    cands = new_goal_candidates(ranked, 0.5)
+    assert [c.frontier for c in cands] == [fs[1]]
+
+
+def test_new_goal_candidates_fall_back_when_only_close_ones_left():
+    fs, _ = _two_identical_frontiers()
+    only_close = [fs[0]]
+    robot = (fs[0].goal[0] + 0.2, fs[0].goal[1])   # 0.2 m from the frontier
+    ranked = score_and_rank(only_close, [0.0], [fs[0].goal], robot, WEIGHTS)
+    cands = new_goal_candidates(ranked, 0.5)
+    assert [c.frontier for c in cands] == [fs[0]]   # robot keeps going
+    assert new_goal_candidates([], 0.5) == []
+
+
+def test_active_goal_still_found_when_robot_is_close():
+    # The stall: the robot got within min_goal_dist of its goal, the goal's
+    # frontier was filtered out, and the goal was wrongly seen as explored.
+    fs, _ = _two_identical_frontiers()
+    gx, gy = fs[0].goal
+    robot = (gx - 0.25, gy)               # drove 0.25 m of a 0.5 m goal
+    ranked = score_and_rank(fs, [0.0, 0.0], [f.goal for f in fs], robot,
+                            WEIGHTS)      # no min_goal_dist filter here
+    assert find_cluster_near(ranked, gx, gy, 0.6).frontier is fs[0]
