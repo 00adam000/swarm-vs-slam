@@ -65,9 +65,9 @@ def generate_launch_description():
         DeclareLaunchArgument('num_robots', default_value='3',
                               description='Accepted for a uniform command line; '
                                           'not used by the grid'),
-        DeclareLaunchArgument('explored_evaporation_rate', default_value='0.005',
+        DeclareLaunchArgument('explored_evaporation_rate', default_value='0.0008',
                               description='Fraction lost per second'),
-        DeclareLaunchArgument('target_evaporation_rate', default_value='0.005',
+        DeclareLaunchArgument('target_evaporation_rate', default_value='0.0008',
                               description='Fraction lost per second'),
         DeclareLaunchArgument('launch_rviz', default_value='false'),
         OpaqueFunction(function=launch_setup),

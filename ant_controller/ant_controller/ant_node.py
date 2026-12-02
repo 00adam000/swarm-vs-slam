@@ -45,9 +45,9 @@ class AntNode(Node):
         #safety distance around the body, the wheel edge is 0.18m from the lidar so anything closer than 0.25m is nearly touching
         self.declare_parameter('min_clearance', 0.25)
         #wandering: a random turn of up to 0.4 rad/s that is kept for 2 to 5 seconds
-        self.declare_parameter('wander_turn', 0.4)
-        self.declare_parameter('wander_min_time', 2.0)
-        self.declare_parameter('wander_max_time', 5.0)
+        self.declare_parameter('wander_turn', 0.15)
+        self.declare_parameter('wander_min_time', 5.0)
+        self.declare_parameter('wander_max_time', 12.0)
         #random seed so a run can be repeated, each robot gets its own
         self.declare_parameter('seed', 0)
         #explored scent: drop one deposit every 0.25m travelled (one grid cell), 1.0 units each

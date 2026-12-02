@@ -5,20 +5,22 @@ pheromone_grid_node:
   ros__parameters:
     use_sim_time: true              # /clock from swarm_sim; false for dummy tests
 
-    # Grid geometry, in grid_frame. 0.25 m cells, 20 m x 20 m -> 80 x 80.
-    # NOTE (open question in INTERFACE.md): swarm_sim puts the nest at
-    # world (-8.5, -8.2). If grid_frame stays 'nest', an origin of
-    # (-1.5, -1.8) is what covers the maze's world [-10, 10] box.
+    # Grid geometry, in grid_frame. 0.25 m cells, 22 m x 22 m -> 88 x 88.
+    # swarm_sim puts the nest at world (-8.5, -8.2), so in 'nest' the maze's
+    # world [-10, 10] box starts at (-1.5, -1.8). The grid adds a 1 m margin
+    # on every side so deposits from drifted robots just past the outer walls
+    # are kept: origin (-2.5, -2.8), 22 m x 22 m.
     grid_frame: 'nest'
     resolution: 0.25
-    width_m: 20.0
-    height_m: 20.0
-    origin_x: -10.0
-    origin_y: -10.0
+    width_m: 22.0
+    height_m: 22.0
+    origin_x: -2.5
+    origin_y: -2.8
 
-    # Evaporation: fraction lost per second, per trail.
-    explored_evaporation_rate: 0.005
-    target_evaporation_rate: 0.005
+    # Evaporation: fraction lost per second, per trail. 0.0008 halves the
+    # scent in about 14 min; it gave the ants more maze coverage than 0.005.
+    explored_evaporation_rate: 0.0008
+    target_evaporation_rate: 0.0008
 
     saturation: 10.0                # units in a cell that read as 100
     publish_rate: 2.0               # Hz
