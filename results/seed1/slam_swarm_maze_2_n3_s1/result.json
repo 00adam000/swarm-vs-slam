@@ -1,0 +1,22 @@
+{
+ "run_id": "slam_swarm_maze_2_n3_s1",
+ "setup": "slam_swarm",
+ "world": "maze_2",
+ "num_robots": 3,
+ "seed": 1,
+ "noise_v": 0.05,
+ "noise_w": 0.05,
+ "heading_drift_per_m": 0.0,
+ "failure": "none",
+ "duration_s": 900.0,
+ "found": "false",
+ "time_to_target_s": "",
+ "finder_robot": "",
+ "coverage_pct_end": 17.34,
+ "coverage_pct_300s": 14.09,
+ "time_to_50pct_s": "",
+ "searched_twice_pct_end": 62.07,
+ "rtf_mean": 1.0,
+ "startup_s": 44.51,
+ "cpu_pct_per_robot": 65.2
+}
