@@ -1,0 +1,22 @@
+{
+ "run_id": "trail_swarm_maze_3_n3_s2_noscent",
+ "setup": "trail_swarm",
+ "world": "maze_3",
+ "num_robots": 3,
+ "seed": 2,
+ "noise_v": 0.05,
+ "noise_w": 0.05,
+ "heading_drift_per_m": 0.0,
+ "failure": "none",
+ "duration_s": 900.0,
+ "found": "true",
+ "time_to_target_s": 332.8,
+ "finder_robot": "robot_2",
+ "coverage_pct_end": 72.86,
+ "coverage_pct_300s": 59.19,
+ "time_to_50pct_s": 233,
+ "searched_twice_pct_end": 89.39,
+ "rtf_mean": 1.0,
+ "startup_s": 2.51,
+ "cpu_pct_per_robot": 10.0
+}
