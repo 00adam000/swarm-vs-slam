@@ -1,0 +1,5 @@
+setup,num_robots,total_cost_gbp,unit_cost_gbp,server_cost_gbp
+expensive,1,409.13,409.13,0.0
+trail_swarm,3,524.94,118.98,168.0
+slam_swarm,3,817.74,272.58,0.0
+slam_trail_swarm,3,985.74,272.58,168.0

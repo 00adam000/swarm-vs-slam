@@ -1,0 +1,314 @@
+% Group 3 technical report, official IEEE conference template (IEEEtran.cls, template version 6/27/2024).
+% Font: Arial, as the module requires. Compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX).
+% If Arial is not installed, Liberation Sans (metric-identical to Arial) or TeX Gyre Heros is used.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\ifdefined\XeTeXversion
+  \usepackage{fontspec}
+  \IfFileExists{fonts/arial.ttf}{% Arial files copied into the project's fonts/ folder (works on Overleaf too)
+    \setmainfont{arial}[Path=fonts/, Extension=.ttf, BoldFont=arialbd, ItalicFont=ariali, BoldItalicFont=arialbi]}{%
+  \IfFontExistsTF{Arial}{\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setmainfont{Liberation Sans}}{\setmainfont{TeX Gyre Heros}}}}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[scaled=0.92]{helvet}
+  \renewcommand{\familydefault}{\sfdefault}
+\fi
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+\title{One Expensive Robot or a Cheap Swarm? Pheromone-Coordinated Swarms versus SLAM for Search and Rescue}
+
+\author{\IEEEauthorblockN{Adam Alami Hamedane, Zayan Ajward, Mingyuan Bi, Ningyu Shang, Muhammad Zahid}
+\IEEEauthorblockA{\textit{University of Birmingham}, Birmingham, UK\\
+Code: \url{https://github.com/00adam000/swarm-vs-slam} (branch final-submission)}}
+
+\maketitle
+
+\begin{abstract}
+Should a search-and-rescue team buy one capable mapping robot or several cheap ones? We built four setups in
+ROS~2 Jazzy and Gazebo Harmonic with identical robot bodies and speeds: one SLAM robot with a 12\,m lidar, three
+cheap robots that coordinate only through a shared grid of evaporating virtual scent, and three cheap SLAM robots with and without
+shared scent. Across 60 trials in three mazes, plus drift and robot-failure tests, the scent-trail swarm covered 66\% of the floor in 15 minutes against 49\% for the
+single robot (10 of 15 paired trials; not significant after Holm correction), for 28\% more money, and kept searching after losing a robot.
+Cheap SLAM swarms did not justify their cost. Turning scent off barely changed the ants' coverage (64\% vs 66\%), so their lead comes from several robots searching in parallel, not from the trails; without the grid server, three ants gave 50\% more coverage per pound than the single robot.
+\end{abstract}
+
+
+
+\section{Introduction}
+Searching a damaged building for casualties is usually given to one capable robot that builds a map with SLAM and
+explores its frontiers~\cite{yamauchi1997,macenski2021slam,macenski2020nav2}. A swarm of cheap robots is weaker per
+robot but searches in parallel and survives the loss of a robot~\cite{dorigo2014}. Its weak point is coordination:
+multi-robot exploration assigns frontiers~\cite{burgard2005} and multi-robot SLAM merges maps, which needs reliable communication and careful map alignment~\cite{saeedi2016}.
+
+Ants coordinate without maps. They leave evaporating trails, and Wagner et al.\ showed that evaporating traces
+suffice for distributed coverage~\cite{wagner1999}; later work used virtual pheromones~\cite{payton2001} and built terrain-covering ant robots~\cite{svennebring2004}. We give robots a shared virtual scent grid: each robot sends only
+its own estimated position, and scent steers the others away from floor already searched.
+
+We ask two questions. \textbf{Q1}: which setup gives the most exploration per pound? \textbf{Q2}: do shared trails coordinate robots, including mapping robots,
+without merging maps? We contribute four setups with identical bodies, a fix for frontier exploration stalling with a short-range lidar,
+and 60 trials plus robustness tests with a real-parts cost model.
+
+\section{Methodology and Implementation}
+All four setups share one simulator, one robot body and one speed limit (0.2\,m/s, 1.0\,rad/s); only the lidar, the
+computer and the coordination differ (Table~\ref{tab:setups}, Fig.~\ref{fig:arch}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture.pdf}
+\caption{System architecture. Each robot runs its own nodes; the pheromone grid (evaporation 0.0008\,s$^{-1}$) is the
+only shared state and receives only $(x,y)$ deposits. Ground truth is used only by the metrics logger and the target
+sensor model (not shown).}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Simulation and robots}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_mazes_both.png}
+\caption{The three mazes in Gazebo, oblique and top views in the same orientation: nest with three robots (green) and target (red).}
+\label{fig:mazes}
+\end{figure}
+Three 20\,m\,$\times$\,20\,m mazes in Gazebo Harmonic (Fig.~\ref{fig:mazes}) test different layouts: a serpentine maze (one long winding
+corridor), a room maze and an open pillar hall, with 383.5, 343.8 and 374.6\,m$^2$ of reachable floor. The
+differential-drive robot (wheel radius 0.05\,m, separation 0.28\,m) carries a 360-beam, 10\,Hz lidar with 3.5\,m
+range (cheap) or 12\,m (expensive). Robots start at known poses on a nest pad, which defines the shared
+\texttt{nest} frame.
+
+\subsection{Localisation and odometry drift}
+No robot sees ground truth. A drift node multiplies the wheel-odometry linear and angular velocities by
+$(1+\varepsilon)$, $\varepsilon\sim\mathcal{N}(0,0.05^2)$ drawn afresh at every odometry step from a per-robot seed, adds an optional heading drift $k|v|$, and integrates
+from the known start pose. The ants use this drifted pose directly. For SLAM robots, \texttt{odom\_drift\_tf} inserts
+it into the TF tree (map\,$\rightarrow$\,odom\_drift\,$\rightarrow$\,odom\,$\rightarrow$\,base\_link), so
+slam\_toolbox must correct the drift by scan matching.
+
+\subsection{Shared pheromone grid}
+A grid server holds two scent layers (explored and target) as $88\times88$ cells of 0.25\,m in the \texttt{nest}
+frame: the maze plus a 1\,m margin for drifted deposits. Robots publish deposits $(x,y,\text{amount})$ from their own
+pose estimate; each cell evaporates at 0.0008\,s$^{-1}$ (half-life about 14\,min) and saturates at 10 units. The grid
+is the only shared state: robots exchange no scans, maps or each other's poses, so the trails are not map sharing in
+disguise. Because deposits come from drifted poses, drift moves where scent is laid and read.
+
+\subsection{Trail swarm (setup 2)}
+The ant controller runs at 10\,Hz without a map. It turns away when a wall is within 0.5\,m ahead or anything within
+0.35\,m (the lidar scans above the 0.13\,m body, so another robot shows only as its lidar head), follows walls at 0.45\,m, and wanders with seeded random turns held for 5 to 12\,s. It deposits explored
+scent every 0.25\,m and probes the grid 0.75\,m ahead at $\pm45^\circ$, steering towards less scent. After finding the
+target it returns to the nest by wall following and lays a target trail.
+
+\subsection{SLAM robots and frontier explorer (setups 1, 3, 4)}
+Each SLAM robot runs its own slam\_toolbox~\cite{macenski2021slam} and Nav2~\cite{macenski2020nav2} stack, tuned for
+the 3.5\,m lidar (0.15\,m minimum travel between scans; footprint $0.30\times0.31$\,m; inflation 0.55\,m; rolling
+42\,m global costmap; unknown space free for planning). A frontier explorer~\cite{yamauchi1997} clusters free cells next to unknown cells in the
+robot's own map (clusters of at least 5 cells) and scores each frontier
+\begin{equation}
+S = w_{\mathrm{size}}\min(n,50) - w_{\mathrm{dist}}\,d - w_{\mathrm{scent}}\,P,
+\end{equation}
+with $n$ the cluster size, $d$ its distance and $P$ the mean explored scent around it ($w_{\mathrm{size}}=1$,
+$w_{\mathrm{dist}}=1.5$\,m$^{-1}$; $w_{\mathrm{scent}}=0$ in setups 1 and 3, 15 in setup 4). The best frontier becomes a Nav2 goal;
+failed goals are blacklisted for 60\,s. In setup 4 a depositor lays explored scent from each robot's SLAM pose.
+
+Early SLAM robots stalled (``no reachable frontiers''): slam\_toolbox marks no free space along beams that hit
+nothing, so a frontier stays 0.5\,m ahead of a parked robot and is rejected as reached. We send each Nav2 goal
+1\,m past the frontier (example in Fig.~\ref{fig:fix}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_explorer_fix.pdf}
+\caption{Explorer fix, one example SLAM-swarm trial (maze 1, seed 0).}
+\label{fig:fix}
+\end{figure}
+
+\subsection{Setups and cost model}
+\begin{table}[t]
+\centering\small
+\caption{Setups and costs. Trail setups add a \pounds168.00 Pi~5 as grid server.}
+\label{tab:setups}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Setup & Robots & Lidar & Computer & Unit & Total\\
+\midrule
+1 Expensive & 1 & 12\,m & Pi 5 & \pounds409.13 & \pounds409.13\\
+2 Trail swarm & 3 & 3.5\,m & Pi Zero 2W & \pounds118.98 & \pounds524.94\\
+3 SLAM swarm & 3 & 3.5\,m & Pi 5 & \pounds272.58 & \pounds817.74\\
+4 SLAM+trails & 3 & 3.5\,m & Pi 5 & \pounds272.58 & \pounds985.74\\
+\bottomrule
+\end{tabular}
+\end{table}
+Costs use UK retail prices (Dec.\ 2026): chassis, 3.5\,m lidar and electronics (assumed) \pounds104.58 per robot, plus a
+Pi Zero 2\,W (\pounds14.40) or Pi~5 (\pounds168.00); the 12\,m lidar adds \pounds136.55. Because the costliest setup may
+simply win, we compare coverage per pound and compute the break-even unit price $p^*$ at which a swarm matches the
+expensive robot's coverage per pound:
+\begin{equation}
+p^{*} = \frac{(P_s/P_e)\,C_e - C_{\mathrm{server}}}{N},
+\end{equation}
+with $P$ the mean final coverage, $C_e$ the expensive robot's cost (\pounds409.13), $C_{\mathrm{server}}$ the grid
+server (\pounds168.00 for trail setups, 0 otherwise) and $N$ the number of swarm robots.
+
+\subsection{Metrics, protocol and statistics}
+\emph{Coverage} (primary) is the share of reachable floor that came within 1.5\,m of a robot with lidar line of
+sight; 1.5\,m is the target sensor's range, so coverage counts floor where a casualty would have been
+detected, not floor the lidar merely saw. A target counts as \emph{found} when a robot's target sensor fires: the sensor model reports true when the
+casualty is within 1.5\,m and the robot's own lidar shows a clear line of sight; robots receive only this yes/no
+signal. We also log the share of floor \emph{searched twice}, CPU per robot and the
+real-time factor (RTF).
+
+Each trial lasts 900\,s of simulated time after all robots report ready. The main experiment covers 4 setups
+$\times$ 3 mazes $\times$ 5 seeds (60 trials); a seed fixes the drift noise and the ants' wander, giving all setups the
+same conditions (though SLAM runs are not deterministic, Sec.~\ref{sec:lim}). Robustness tests on maze 1 add heading drift ($k=0.01$\,rad/m) or remove robot 1 at
+300\,s (seeds 0--3; seeds 0 and 3 only for setups 2 and 4); a
+5-robot trail swarm tests swarm size and a scent-off setup 2 isolates the ants' trails. Trials ran headless on several Ubuntu 24.04 hosts (RTF 0.53--1.0), with all setups of a seed in the main experiment on one host; the 5-robot and scent-off runs used other hosts (ants at RTF 0.60--1.0). We report mean $\pm$ 95\% CI ($t$ distribution),
+and compare setups by paired Wilcoxon signed-rank
+tests over the 15 maze--seed pairs, with Holm correction for the three swarm-versus-expensive comparisons.
+\emph{Changes from the proposal.} For lack of compute we ran 5, not 10, trials per setup and maze, robustness
+tests on maze 1 only and five robots for ants only (five SLAM stacks ran below RTF 0.4); as targets were rarely
+found, time to target is over found trials only.
+
+\section{Results and Discussion}
+The trail swarm covered the most floor (66.3\%) at the second-lowest cost, 17.2 points more than the expensive robot
+(better in 10 of 15 paired trials; Wilcoxon $p=0.035$, 0.11 after Holm correction). The SLAM swarms did not differ
+clearly from the expensive robot (setup 3: $+1.4$ points, $p=0.85$; setup 4: $+8.8$, $p=0.23$; Table~\ref{tab:overall}).
+
+\begin{table}[t]
+\centering\small
+\caption{Coverage, floor searched twice (\%), targets found, median time to target (s; $n$ = found trials), CPU per robot (\%); mean of 15 trials $\pm$ 95\% CI.}
+\label{tab:overall}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Setup & 300\,s & 900\,s & Found & Time & Twice & CPU\\
+\midrule
+1 Expensive & 33.3 & 49.1 $\pm$ 4.8 & 5/15 & 300 & 26.2 & 65\\
+2 Trail swarm & 37.1 & \textbf{66.3 $\pm$ 10.9} & 6/15 & 572 & 80.4 & 12\\
+3 SLAM swarm & 25.5 & 50.5 $\pm$ 14.1 & 2/15 & 645 & 61.6 & 110\\
+4 SLAM+trails & 25.2 & 57.9 $\pm$ 14.9 & 6/15 & 751 & 56.5 & 124\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_coverage_over_time.pdf}
+\caption{Coverage over time in the three mazes (mean of 5 seeds, shaded 95\% CI).}
+\label{fig:time}
+\end{figure*}
+
+\subsection{Coverage over time and by maze}
+Fig.~\ref{fig:time} shows that the SLAM swarms start slower (about 25\% at 300\,s) but keep gaining floor, while the expensive robot stopped gaining before 600\,s in 9 of 15 trials: once the single robot runs
+out of reachable frontiers, no other robot continues the search. The ranking depends on the layout
+(Table~\ref{tab:maze}). The trail swarm leads the expensive robot by about 40 points in the room maze and 27 in the pillar hall, but is
+last in the serpentine maze, where three map-less ants share one long corridor.
+
+\begin{table}[t]
+\centering\small
+\caption{Coverage at 900\,s by maze (\%, $n=5$, $\pm$95\% CI; CIs may pass 100).}
+\label{tab:maze}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Maze & Expensive & Trail & SLAM & SLAM+trails\\
+\midrule
+1 Serpentine & 56.9$\pm$1.8 & 42.5$\pm$1.7 & 49.8$\pm$42.8 & 74.8$\pm$29.1\\
+2 Rooms & 38.2$\pm$4.6 & \textbf{77.5$\pm$16.3} & 32.9$\pm$18.8 & 27.9$\pm$20.5\\
+3 Pillars & 52.1$\pm$3.5 & \textbf{78.7$\pm$14.2} & 68.9$\pm$7.4 & 71.1$\pm$2.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Targets were found in at most 6 of 15 trials per setup, so coverage is more informative; when it found the target (all five times in the pillar hall), the single robot was sooner (median 300\,s vs.\ 572--751\,s), but these medians rest on few trials. The trail swarm searched 80\% of its floor twice:
+without maps the ants revisit floor, and their advantage comes from three robots in parallel rather than from
+efficient paths. An ant needs a fifth of the CPU of a single SLAM robot (12\% vs.\ 65\%), so a \pounds14.40 Pi Zero suffices;
+CPU depends on the host, and three SLAM stacks sharing one host inflate the swarm figures.
+
+\subsection{Q1: exploration per pound}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\columnwidth]{fig_cost_vs_performance.pdf}
+\caption{Coverage at 900\,s vs.\ cost (mean $\pm$ 95\% CI); dashed: equal coverage per \pounds.}
+\label{fig:cost}
+\end{figure}
+Per \pounds1{,}000 the trail swarm gives 126 points of coverage, the
+expensive robot 120, the SLAM swarm 62 and SLAM+trails 59 (Fig.~\ref{fig:cost}). The break-even price for a trail-swarm robot is
+\pounds128.11, just above our \pounds118.98, so the trail swarm is the better buy, but only narrowly: an extra
+\pounds9.13 per robot would erase its advantage. Taking the 95\% CI of the trail swarm's coverage
+(55.3 to 77.2\%) instead of its mean moves the break-even price to \pounds97.77--\pounds158.45, so this ranking is not
+statistically established. Cheap SLAM robots would have to cost \pounds104.92 (with trails) to \pounds140.35 (without), not \pounds272.58.
+\emph{Swarm size.} Five ants (\pounds762.90) covered 76.1\,$\pm$\,10.2\% (better than three in 11 of 15 pairs,
+$p=0.035$) but give only 100 points per \pounds1{,}000 (break-even \pounds93.20). At a similar budget, five ants covered 76.1\% against 50.5\% for the
+SLAM swarm (\pounds817.74; better in 13 of 15 pairs, $p=0.018$). Ants without scent (Sec.~\ref{sec:q2}, another host) need
+no grid server: three cost \pounds356.94 and covered 64.2\%, 180 points per \pounds1{,}000 (break-even \pounds178.32).
+
+\subsection{Q2: does pheromone coordination help?}\label{sec:q2}
+Setups 3 and 4 use identical hardware, so their difference isolates the trails. Trails raised coverage by 7.4 points
+(better in 9 of 15 pairs; Wilcoxon $p=0.45$), almost all in the serpentine maze, where in 3 of 5 seeds the trail
+robots spread into different corridor legs; these gains are as large as the spread of repeated SLAM-swarm runs
+(Sec.~\ref{sec:lim}). Trails cost 5 points in the room maze and made no difference in the pillar hall.
+\emph{Ants without scent.} With scent gain 0 (same code, other host, so approximate), setup 2 covered 64.2\% against 66.3\% with
+scent, which was better in only 6 of 15 pairs ($p=0.98$). Scent helped in all five room-maze
+seeds ($+22.7$ points) but hurt in all five pillar-hall seeds ($-10.4$); these opposite effects cancel in the overall $p$. On average the trail swarm's lead
+comes from parallel search, though in the room maze the trails account for over half of it ($+22.7$ of about 39
+points).
+
+\subsection{Robustness}
+\begin{table}[t]
+\centering\small
+\caption{Robustness on maze 1: coverage at 900\,s (\%).}
+\label{tab:robust}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Setup & $n$ & Baseline & Drift & Robot 1 lost at 300\,s\\
+\midrule
+1 Expensive & 4 & 57.0 & 57.1 & 37.0\\
+2 Trail swarm & 2 & 41.6 & 54.9 & 54.8\\
+3 SLAM swarm & 4 & 57.2 & 59.9 & 52.9\\
+4 SLAM+trails & 2 & 57.0 & 55.8 & 34.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+Drift of 0.01\,rad/m left the SLAM setups unchanged (Table~\ref{tab:robust}): slam\_toolbox corrected up to
+8\,m (expensive) and 20\,m (swarm) of it in repeat runs. Losing a robot cost the expensive robot 20 points and SLAM+trails 22; the SLAM swarm's $-4$ is within run-to-run variation. Contrary to our proposal, drift did not hurt
+the ants: in the serpentine maze, where they vary little ($42.5\pm1.7$\%), both drift and losing an ant
+raised their coverage by about 13 points ($n=2$, an observation only), plausibly by spreading them out.
+
+\subsection{Limitations}\label{sec:lim}
+(1)~The target sensor is an ideal model. (2)~Even with the explorer
+fix, 3 of 15 SLAM-swarm trials stopped early in dead ends. (3)~Five seeds give wide CIs, and SLAM-swarm runs are not repeatable: two same-seed, same-host reruns changed
+coverage by $-36$ and $+55$ points (expensive: 0 and $-3$), as loaded hosts slow SLAM and Nav2. (4)~Short trials favour the single
+robot over the slower-starting SLAM swarms. (5)~Parameters were tuned on the test mazes.
+(6)~The grid server is a single point of failure; network delay and loss were not modelled.
+
+\section{Conclusion}
+In three simulated mazes, three cheap robots sharing only virtual scent explored 66\% of the floor in 15 minutes against 49\% for one long-range SLAM robot (not significant after Holm correction); the trail swarm costs 28\% more than the expensive robot.
+Cheap SLAM robots were not worth their cost; trails did not significantly help, so the swarm's advantage is parallel search; and a swarm kept searching after
+losing a robot. The swarm wins only below about \pounds128 per robot (uncertain); without scent or a server, three ants gave 180 points per \pounds1{,}000 against 120. Future work: real hardware, detectors and longer missions.
+
+\begin{thebibliography}{9}
+\bibitem{yamauchi1997} B.~Yamauchi, ``A frontier-based approach for autonomous exploration,'' in \emph{Proc. IEEE
+CIRA}, 1997, pp.~146--151.
+\bibitem{macenski2021slam} S.~Macenski and I.~Jambrecic, ``SLAM Toolbox: SLAM for the dynamic world,'' \emph{J. Open
+Source Softw.}, vol.~6, no.~61, p.~2783, 2021.
+\bibitem{macenski2020nav2} S.~Macenski \emph{et al.}, ``The Marathon 2: A navigation
+system,'' in \emph{Proc. IEEE/RSJ IROS}, 2020, pp.~2718--2725.
+\bibitem{dorigo2014} M.~Dorigo, M.~Birattari, and M.~Brambilla, ``Swarm robotics,'' \emph{Scholarpedia}, vol.~9,
+no.~1, p.~1463, 2014.
+\bibitem{burgard2005} W.~Burgard \emph{et al.}, ``Coordinated multi-robot
+exploration,'' \emph{IEEE Trans. Robot.}, vol.~21, no.~3, pp.~376--386, 2005.
+\bibitem{saeedi2016} S.~Saeedi \emph{et al.}, ``Multiple-robot simultaneous localization and
+mapping: A review,'' \emph{J. Field Robot.}, vol.~33, no.~1, pp.~3--46, 2016.
+\bibitem{wagner1999} I.~A. Wagner, M.~Lindenbaum, and A.~M. Bruckstein, ``Distributed covering by ant-robots using
+evaporating traces,'' \emph{IEEE Trans. Robot. Autom.}, vol.~15, no.~5, pp.~918--933, 1999.
+\bibitem{payton2001} D.~Payton \emph{et al.}, ``Pheromone robotics,'' \emph{Auton.
+Robots}, vol.~11, no.~3, pp.~319--324, 2001.
+\bibitem{svennebring2004} J.~Svennebring and S.~Koenig, ``Building terrain-covering ant robots: A feasibility
+study,'' \emph{Auton. Robots}, vol.~16, no.~3, pp.~313--332, 2004.
+\end{thebibliography}
+
+\end{document}

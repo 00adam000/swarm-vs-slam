@@ -1,0 +1,4 @@
+run_id,robot,map_coverage_pct,max_corr_xy_m,goals_succeeded,slam_cpu_pct,nav2_cpu_pct,sim_start_s,sim_end_s
+slam_swarm_maze_1_n3_s0_drift,robot_1,15.4,1.581,8,14.7,66.1,0.5,933.8
+slam_swarm_maze_1_n3_s0_drift,robot_2,53.2,14.764,9,16.0,72.7,0.5,933.8
+slam_swarm_maze_1_n3_s0_drift,robot_3,36.5,18.237,6,15.1,67.8,0.5,933.8

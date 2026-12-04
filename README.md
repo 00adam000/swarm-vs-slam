@@ -82,6 +82,20 @@ Add `--heading-drift 0.01` or `--fail robot_1@300` for the robustness runs.
 
 All results are in [results/](results/README.md), one folder per experiment.
 
+## Analysis
+
+The statistics, figures and cost model are in [analysis/](analysis/README.md) and need only Python
+(pandas, scipy, matplotlib). To recompute every number in the paper:
+
+```bash
+python3 analysis/paper_stats.py --results results --costs analysis/costs.csv
+```
+
+## Report
+
+The four-page report is [report/Group3_report.pdf](report/Group3_report.pdf); its LaTeX source and figures are in
+`report/latex/` (compile with XeLaTeX).
+
 ## Team
 
 - Ningyu Shang: simulation

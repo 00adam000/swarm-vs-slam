@@ -1,0 +1,2 @@
+run_id,robot,map_coverage_pct,max_corr_xy_m,goals_succeeded,slam_cpu_pct,nav2_cpu_pct,sim_start_s,sim_end_s
+expensive_maze_1_n1_s0_drift,robot_1,97.6,7.290,0,7.6,38.7,0.5,901.8

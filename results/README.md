@@ -6,13 +6,16 @@ A run counts only if its average real-time factor (`rtf_mean`) is 0.4 or more; e
 | Folder | What | Runs |
 |---|---|---|
 | `main/seed0` ... `main/seed4` | the main experiment: setups 1-4, maze_1/2/3, 3 robots (1 for setup 1), one folder per seed | 60 |
-| `n5/` | setup 2 with 5 robots, maze_1/2/3, seeds 0-2 | 9 |
-| `robustness/` | setups 1 and 3 on maze_1, seeds 1-2: heading drift 0.01 rad per m (`_drift`) and robot_1 switched off at 300 s (`_fail`) | 8 |
+| `n5/` | setup 2 with 5 robots, maze_1/2/3, seeds 0-4 | 15 |
+| `robustness/` | maze_1, heading drift 0.01 rad per m (`_drift`) and robot_1 switched off at 300 s (`_fail`): setups 1 and 3 with seeds 0-3, setups 2 and 4 with seeds 0 and 3 | 24 |
 | `scent_off/` | control: setup 2 with the ants ignoring scent (`ant_scent_gain 0`, deposits still on), maze_1/2/3, seeds 0-4 (`_noscent`) | 15 |
+| `slam_metrics/` | repeat drift runs (setups 1 and 3, maze_1, seeds 0 and 3) logging the SLAM drift correction `max_corr_xy_m`; see its README | 4 |
 | `slam_tuning/` | SLAM and Nav2 tuning logs and map pictures from 2 December (tarball, as uploaded) | - |
 
 `scent_off/` also has `paired_vs_setup2.txt` (scent on vs off, paired by seed with `main/`, seeds 0-4) and `tuning_numbers.txt`
 (how the ant controller defaults were chosen).
+
+Every number in the paper can be recomputed from these folders with `analysis/paper_stats.py` (see [analysis/README.md](../analysis/README.md)).
 
 ## Files in each folder
 

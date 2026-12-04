@@ -1,28 +1,29 @@
-Scent-off control: setup 2 (trail swarm, 3 robots) with ant scent_gain 0, deposits still on.
-Normal = the main experiment runs (results/main/seed0-4). Same frozen code, 900 s, same seeds.
-Columns: coverage end % / coverage at 300 s % / searched twice % / target found at
+Scent-off control: setup 2 (trail swarm, 3 robots) with ant scent_gain 0, deposits still on, frozen code.
+Scent-on runs: setup 2 from results/main/ (same maze and seed). Scent-off runs: one host, RTF 1.0;
+scent-on runs: several hosts (see main/seed*/), so the pairing is approximate.
 
-maze    seed  normal scent                scent off                   coverage diff (off - on)
-maze_1  0      41.1  28.4  83.7     no     49.4  36.5  71.5     no      +8.3
-maze_1  1      44.0  29.4  98.1     no     24.4  24.3  91.6     no     -19.5
-maze_1  2      44.1  28.9  86.3     no     45.0  31.5  83.0     no      +0.9
-maze_1  3      42.1  29.4  91.4     no     67.1  32.9  70.3     no     +25.0
-maze_1  4      41.4  24.9  84.1     no     56.9  22.8  49.6     no     +15.4
-maze_1  mean   42.5 coverage, found 0/5       48.5 coverage, found 0/5        +6.0, scent off higher on 4 of 5 seeds
+coverage at 900 s (%)        scent on   scent off   on - off
+maze_1 seed 0                  41.1       49.4      -8.3
+maze_1 seed 1                  44.0       24.4     +19.5
+maze_1 seed 2                  44.1       45.0      -0.9
+maze_1 seed 3                  42.1       67.1     -25.0
+maze_1 seed 4                  41.4       56.9     -15.4
+maze_1 mean                    42.5       48.5      -6.0
 
-maze_2  0      57.9  30.1  67.7     no     53.9  24.7  89.9     no      -4.1
-maze_2  1      71.7  43.0  79.5     no     53.3  27.0  76.0     no     -18.4
-maze_2  2      80.4  44.6  66.3  550 s     73.5  46.2  76.3     no      -6.9
-maze_2  3      87.6  45.3  78.2  787 s     47.4  23.6  66.3     no     -40.2
-maze_2  4      90.1  39.5  74.9  541 s     46.4  37.1  84.8     no     -43.8
-maze_2  mean   77.5 coverage, found 3/5       54.9 coverage, found 0/5       -22.7, scent off higher on 0 of 5 seeds
+maze_2 seed 0                  57.9       53.9      +4.1
+maze_2 seed 1                  71.7       53.3     +18.4
+maze_2 seed 2                  80.4       73.5      +6.9
+maze_2 seed 3                  87.6       47.4     +40.2
+maze_2 seed 4                  90.1       46.4     +43.8
+maze_2 mean                    77.5       54.9     +22.7
 
-maze_3  0      88.6  54.9  67.6  898 s     90.4  55.3  76.4  872 s      +1.8
-maze_3  1      80.4  43.0  79.0  593 s     94.3  63.0  67.9  279 s     +13.9
-maze_3  2      65.8  44.7  88.8     no     72.9  59.2  89.4  333 s      +7.1
-maze_3  3      68.2  40.0  83.3     no     93.4  51.5  70.4  423 s     +25.2
-maze_3  4      90.7  30.0  76.5  442 s     94.7  61.8  75.9  724 s      +4.1
-maze_3  mean   78.7 coverage, found 3/5       89.1 coverage, found 5/5       +10.4, scent off higher on 5 of 5 seeds
+maze_3 seed 0                  88.6       90.4      -1.8
+maze_3 seed 1                  80.4       94.3     -13.9
+maze_3 seed 2                  65.8       72.9      -7.1
+maze_3 seed 3                  68.2       93.4     -25.2
+maze_3 seed 4                  90.7       94.7      -4.1
+maze_3 mean                    78.7       89.1     -10.4
 
-All 15 pairs: mean coverage diff -2.1 points, scent off higher on 9 of 15.
-The effect depends on the maze: scent helps clearly on maze_2 (5 of 5 seeds) and hurts on maze_3 (5 of 5). With 5 seeds per maze the maze_1 result is mixed.
+all 15 pairs: scent on 66.3, scent off 64.2, scent better in 6 of 15,
+paired Wilcoxon signed-rank p = 0.98
+targets found: scent on 6 of 15, scent off 5 of 15

@@ -1,0 +1,22 @@
+{
+ "run_id": "slam_trail_swarm_maze_1_n3_s0_fail",
+ "setup": "slam_trail_swarm",
+ "world": "maze_1",
+ "num_robots": 3,
+ "seed": 0,
+ "noise_v": 0.05,
+ "noise_w": 0.05,
+ "heading_drift_per_m": 0.0,
+ "failure": "robot_1@300",
+ "duration_s": 900.0,
+ "found": "false",
+ "time_to_target_s": "",
+ "finder_robot": "",
+ "coverage_pct_end": 49.88,
+ "coverage_pct_300s": 28.16,
+ "time_to_50pct_s": "",
+ "searched_twice_pct_end": 57.5,
+ "rtf_mean": 0.679,
+ "startup_s": 31.51,
+ "cpu_pct_per_robot": 143.2
+}
