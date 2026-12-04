@@ -1,0 +1,16 @@
+run_id,setup,world,num_robots,seed,noise_v,noise_w,heading_drift_per_m,failure,duration_s,found,time_to_target_s,finder_robot,coverage_pct_end,coverage_pct_300s,time_to_50pct_s,searched_twice_pct_end,cpu_pct_per_robot,rtf_mean,startup_s
+trail_swarm_maze_1_n3_s0_noscent,trail_swarm,maze_1,3,0,0.05,0.05,0.0,none,900.0,false,,,49.41,36.48,,71.5,10.0,1.0,2.51
+trail_swarm_maze_2_n3_s0_noscent,trail_swarm,maze_2,3,0,0.05,0.05,0.0,none,900.0,false,,,53.86,24.74,564,89.92,10.1,1.0,2.51
+trail_swarm_maze_3_n3_s0_noscent,trail_swarm,maze_3,3,0,0.05,0.05,0.0,none,900.0,true,872.29,robot_2,90.4,55.28,260,76.38,10.0,1.0,2.51
+trail_swarm_maze_1_n3_s1_noscent,trail_swarm,maze_1,3,1,0.05,0.05,0.0,none,900.0,false,,,24.42,24.3,,91.6,10.1,1.0,2.51
+trail_swarm_maze_2_n3_s1_noscent,trail_swarm,maze_2,3,1,0.05,0.05,0.0,none,900.0,false,,,53.28,27.01,867,76.03,9.9,1.0,2.51
+trail_swarm_maze_3_n3_s1_noscent,trail_swarm,maze_3,3,1,0.05,0.05,0.0,none,900.0,true,278.51,robot_2,94.31,63.0,248,67.94,9.8,1.0,2.51
+trail_swarm_maze_1_n3_s2_noscent,trail_swarm,maze_1,3,2,0.05,0.05,0.0,none,900.0,false,,,44.95,31.49,,82.96,9.8,1.0,2.52
+trail_swarm_maze_2_n3_s2_noscent,trail_swarm,maze_2,3,2,0.05,0.05,0.0,none,900.0,false,,,73.45,46.25,336,76.32,9.9,1.0,2.52
+trail_swarm_maze_3_n3_s2_noscent,trail_swarm,maze_3,3,2,0.05,0.05,0.0,none,900.0,true,332.8,robot_2,72.86,59.19,233,89.39,10.0,1.0,2.51
+trail_swarm_maze_1_n3_s3_noscent,trail_swarm,maze_1,3,3,0.05,0.05,0.0,none,900.0,false,,,67.09,32.94,665,70.35,9.8,1.0,2.51
+trail_swarm_maze_2_n3_s3_noscent,trail_swarm,maze_2,3,3,0.05,0.05,0.0,none,900.0,false,,,47.41,23.61,,66.3,9.8,1.0,2.51
+trail_swarm_maze_3_n3_s3_noscent,trail_swarm,maze_3,3,3,0.05,0.05,0.0,none,900.0,true,422.8,robot_3,93.42,51.55,285,70.36,9.9,1.0,2.51
+trail_swarm_maze_1_n3_s4_noscent,trail_swarm,maze_1,3,4,0.05,0.05,0.0,none,900.0,false,,,56.85,22.82,835,49.63,9.9,1.0,2.51
+trail_swarm_maze_2_n3_s4_noscent,trail_swarm,maze_2,3,4,0.05,0.05,0.0,none,900.0,false,,,46.35,37.08,,84.84,10.0,1.0,2.51
+trail_swarm_maze_3_n3_s4_noscent,trail_swarm,maze_3,3,4,0.05,0.05,0.0,none,900.0,true,724.28,robot_3,94.72,61.75,253,75.93,10.0,1.0,2.52

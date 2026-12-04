@@ -1,0 +1,57 @@
+Ant controller tuning numbers (setup 2, trail swarm, map-less robots)
+All runs headless in Gazebo Harmonic, valid only at real-time factor 0.5 or above at the time.
+Coverage = percent of the free maze floor seen by any robot. Searched twice = percent of seen floor seen again.
+
+STAGE 1: tuning arena, the 20 x 20 m tuning arena (tuning_arena.sdf), a plain walled square with a few interior walls, spreading only (target placed off the map)
+Options (evaporation per second / deposit amount / scent gain rad/s):
+  A no scent        0.02  / 1.0 / 0.0
+  B old defaults    0.02  / 1.0 / 4.0
+  C slow evap       0.005 / 1.0 / 4.0
+  D strong deposit  0.02  / 3.0 / 4.0
+  E high gain       0.02  / 1.0 / 8.0
+  F combined        0.005 / 2.0 / 8.0
+Trials cut at 180 s so all are comparable. A first attempt (11-27) ran below 0.5 RTF and was thrown away.
+
+3 robots, seeds 1-3, coverage at 180 s (mean +- sd) / searched twice / time to 15 percent:
+  A 17.5 +- 0.3 / 36.4 / 144 s
+  B 20.4 +- 0.8 / 23.5 / 120 s
+  C 21.5 +- 0.8 / 16.0 / 116 s
+  D 21.6 +- 2.4 / 15.8 / 120 s
+  E 19.9 +- 1.7 / 24.1 / 131 s
+  F 21.7 +- 2.1 / 16.8 / 117 s
+5 robots, seeds 1-2, coverage at 180 s / searched twice:
+  A 27.3 +- 1.4 / 29.3
+  B 28.2 +- 0.4 / 30.9
+  F 31.6 +- 0.2 / 22.6
+Picked: F (deposit 2.0, gain 8.0, evaporation 0.005). C, D and F are within 0.2 points at 3 robots,
+so it is a tie there; F was clearly best at 5 robots. Any scent beat no scent (A) by 2.4 to 4.2 points
+at 3 robots and searched less floor twice (15.8 to 24.1 percent against 36.4).
+
+MAZE ROUND 1: maze_1, 3 robots, 900 s, seeds 1 and 2, grid margin 0.5 m
+  base  old wander (0.4 rad/s turns kept 2 to 5 s), evaporation 0.005
+  A     base with evaporation 0.0008 (half-life about 14 min)
+  B     base with a wide scent probe (7 headings over +-90 degrees, 2.0 m ahead), not merged
+  C     base with gentle long wander (0.15 rad/s turns kept 5 to 12 s)
+Coverage at 900 s, seed 1 / seed 2 / mean, and mean searched twice:
+  base 40.4 / 16.8 / 28.6   searched twice 78
+  A    30.1 / 48.2 / 39.1   searched twice 68
+  B    29.8 / 25.6 / 27.7   searched twice 85
+  C    39.4 / 51.0 / 45.2   searched twice 63
+Picked: C (highest mean, least floor searched twice). Only 2 seeds, so weak evidence.
+After round 1 the grid margin was raised to 1.0 m (grid origin -2.5, -2.8 m, 22 x 22 m).
+
+MAZE ROUND 2: maze_1, 3 robots, 1200 s, seeds 1-4, C against A+C (C with evaporation 0.0008)
+Rule set before the runs: A+C wins only with a better mean AND better on at least 3 of 4 seeds.
+Coverage at 1200 s, C / A+C (and at 900 s):
+  seed 1  41.6 / 59.9   (30.5 / 50.3)
+  seed 2  56.0 / 57.3   (46.0 / 47.1)
+  seed 3  46.9 / 56.0   (37.4 / 39.8)
+  seed 4  60.6 / 35.7   (52.7 / 35.4)
+  mean    51.3 / 52.2   (41.7 / 43.2)
+Searched twice at 1200 s, mean: C 67, A+C 69.
+Picked: A+C (better mean, better on seeds 1-3). The gap is about 1 point, inside the seed spread.
+No robot found the target in any of the 16 tuning maze runs.
+
+FINAL DEFAULTS (frozen code)
+  wander 0.15 rad/s turns kept 5 to 12 s, deposit 2.0 per 0.25 m, scent gain 8.0,
+  evaporation 0.0008 per second, min clearance 0.35 m, grid origin (-2.5, -2.8) m, 22 x 22 m.
