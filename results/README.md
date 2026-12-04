@@ -11,7 +11,7 @@ A run counts only if its average real-time factor (`rtf_mean`) is 0.4 or more; e
 | `scent_off/` | control: setup 2 with the ants ignoring scent (`ant_scent_gain 0`, deposits still on), maze_1/2/3, seeds 0-4 (`_noscent`) | 15 |
 | `slam_tuning/` | SLAM and Nav2 tuning logs and map pictures from 2 December (tarball, as uploaded) | - |
 
-`scent_off/` also has `paired_vs_setup2.txt` (scent on vs off, same seed) and `tuning_numbers.txt`
+`scent_off/` also has `paired_vs_setup2.txt` (scent on vs off, paired by seed with `main/`, seeds 0-4) and `tuning_numbers.txt`
 (how the ant controller defaults were chosen).
 
 ## Files in each folder
