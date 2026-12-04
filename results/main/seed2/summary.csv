@@ -1,0 +1,13 @@
+run_id,setup,world,num_robots,seed,noise_v,noise_w,heading_drift_per_m,failure,duration_s,found,time_to_target_s,finder_robot,coverage_pct_end,coverage_pct_300s,time_to_50pct_s,searched_twice_pct_end,cpu_pct_per_robot,rtf_mean,startup_s
+expensive_maze_1_n1_s2,expensive,maze_1,1,2,0.05,0.05,0.0,none,900.0,false,,,59.0,35.03,560,26.62,72.9,0.997,1.02
+slam_swarm_maze_1_n3_s2,slam_swarm,maze_1,3,2,0.05,0.05,0.0,none,900.0,false,,,20.54,20.26,,11.02,73.7,0.756,21.02
+slam_trail_swarm_maze_1_n3_s2,slam_trail_swarm,maze_1,3,2,0.05,0.05,0.0,none,900.0,true,807.5,robot_2,77.77,20.63,585,17.01,81.0,0.595,22.01
+trail_swarm_maze_1_n3_s2,trail_swarm,maze_1,3,2,0.05,0.05,0.0,none,900.0,false,,,44.06,28.95,,86.28,13.5,0.987,3.02
+expensive_maze_2_n1_s2,expensive,maze_2,1,2,0.05,0.05,0.0,none,900.0,false,,,38.04,34.31,,25.08,69.0,1.0,4.52
+slam_swarm_maze_2_n3_s2,slam_swarm,maze_2,3,2,0.05,0.05,0.0,none,900.0,false,,,44.89,26.06,,83.0,77.0,0.723,28.51
+slam_trail_swarm_maze_2_n3_s2,slam_trail_swarm,maze_2,3,2,0.05,0.05,0.0,none,900.0,false,,,36.56,16.43,,64.68,82.2,0.624,30.51
+trail_swarm_maze_2_n3_s2,trail_swarm,maze_2,3,2,0.05,0.05,0.0,none,900.0,true,549.9,robot_3,80.37,44.58,438,66.35,13.6,0.997,2.52
+expensive_maze_3_n1_s2,expensive,maze_3,1,2,0.05,0.05,0.0,none,900.0,true,414.29,robot_1,52.09,33.17,453,23.81,71.4,1.0,4.52
+slam_swarm_maze_3_n3_s2,slam_swarm,maze_3,3,2,0.05,0.05,0.0,none,900.0,false,,,76.01,25.18,503,70.16,79.9,0.664,31.01
+slam_trail_swarm_maze_3_n3_s2,slam_trail_swarm,maze_3,3,2,0.05,0.05,0.0,none,900.0,false,,,69.72,27.0,637,69.59,85.1,0.557,27.51
+trail_swarm_maze_3_n3_s2,trail_swarm,maze_3,3,2,0.05,0.05,0.0,none,900.0,false,,,65.76,44.69,479,88.76,13.5,0.998,2.51

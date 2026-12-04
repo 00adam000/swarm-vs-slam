@@ -1,0 +1,22 @@
+{
+ "run_id": "expensive_maze_2_n1_s4",
+ "setup": "expensive",
+ "world": "maze_2",
+ "num_robots": 1,
+ "seed": 4,
+ "noise_v": 0.05,
+ "noise_w": 0.05,
+ "heading_drift_per_m": 0.0,
+ "failure": "none",
+ "duration_s": 900.0,
+ "found": "false",
+ "time_to_target_s": "",
+ "finder_robot": "",
+ "coverage_pct_end": 44.28,
+ "coverage_pct_300s": 30.55,
+ "time_to_50pct_s": "",
+ "searched_twice_pct_end": 53.83,
+ "rtf_mean": 0.883,
+ "startup_s": 4.02,
+ "cpu_pct_per_robot": 80.7
+}
